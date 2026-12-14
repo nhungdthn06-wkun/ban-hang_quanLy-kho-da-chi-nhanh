@@ -1,0 +1,448 @@
+Table ChiNhanh [headercolor: #3498db] {
+	MaChiNhanh "nvarchar(10)" [ pk, not null ]
+	TenChiNhanh "nvarchar(150)" [ not null ]
+	DiaChi "nvarchar(255)"
+	TrangThai bit [ not null, default: 1 ]
+}
+
+Table Kho [headercolor: #3498db] {
+	MaKho "nvarchar(10)" [ pk, not null ]
+	TenKho "nvarchar(150)" [ not null ]
+	MaChiNhanh "nvarchar(10)" [ not null ]
+	TrangThai bit [ not null, default: 1 ]
+}
+
+Table VaiTro [headercolor: #3498db] {
+	MaVaiTro "nvarchar(30)" [ pk, not null ]
+	TenVaiTro "nvarchar(100)" [ not null, unique ]
+}
+
+Table NhanVien [headercolor: #3498db] {
+	MaNV int [ pk, increment, not null ]
+	HoTen "nvarchar(150)" [ not null ]
+	GioiTinh "nvarchar(10)"
+	MaVaiTro "nvarchar(30)" [ not null ]
+	MaChiNhanh "nvarchar(10)"
+	TrangThai bit [ not null, default: 1 ]
+}
+
+Table TaiKhoan [headercolor: #3498db] {
+	MaTaiKhoan int [ pk, increment, not null ]
+	MaNV int [ not null, unique ]
+	TenDangNhap "nvarchar(50)" [ not null, unique ]
+	MatKhauBam "nvarchar(255)" [ not null ]
+	TrangThai bit [ not null, default: 1 ]
+}
+
+Table PhanCongKho [headercolor: #3498db] {
+	MaNV int [ pk, not null ]
+	MaKho "nvarchar(10)" [ pk, not null ]
+	LoaiPhanCong "nvarchar(20)" [ not null ]
+	NgayPhanCong "datetime2(0)" [ not null ]
+}
+
+Table ThamSoHeThong [headercolor: #34495e] {
+	TenThamSo "nvarchar(50)" [ pk, not null ]
+	GiaTri "nvarchar(255)" [ not null ]
+	MoTa "nvarchar(255)"
+}
+
+Table NhatKyKiemToan [headercolor: #34495e] {
+	MaNhatKy bigint [ pk, increment, not null ]
+	ThoiGian "datetime2(3)" [ not null ]
+	NguoiThucHien "nvarchar(50)"
+	TenBang "nvarchar(128)" [ not null ]
+	HanhDong "nvarchar(20)" [ not null ]
+	KhoaBanGhi "nvarchar(100)"
+	GiaTriCu "nvarchar(max)"
+	GiaTriMoi "nvarchar(max)"
+}
+
+Table DonViTinh [headercolor: #2ecc71] {
+	MaDVT "nvarchar(10)" [ pk, not null ]
+	TenDVT "nvarchar(50)" [ not null, unique ]
+}
+
+Table DanhMucSanPham [headercolor: #2ecc71] {
+	MaDanhMuc int [ pk, increment, not null ]
+	TenDanhMuc "nvarchar(150)" [ not null ]
+	MaDanhMucCha int
+}
+
+Table SanPham [headercolor: #2ecc71] {
+	MaSP "nvarchar(30)" [ pk, not null ]
+	TenSP "nvarchar(200)" [ not null ]
+	MaDanhMuc int [ not null ]
+	MaDVT "nvarchar(10)" [ not null ]
+	TrangThai bit [ not null, default: 1 ]
+}
+
+Table GiaBan [headercolor: #2ecc71] {
+	MaSP "nvarchar(30)" [ pk, not null ]
+	GiaBan "decimal(18,2)" [ not null ]
+	NguoiCapNhat int [ not null ]
+	SysStartTime "datetime2(0)" [ not null ]
+	SysEndTime "datetime2(0)" [ not null ]
+}
+
+Table NhaCungCap [headercolor: #2ecc71] {
+	MaNCC "nvarchar(10)" [ pk, not null ]
+	TenNCC "nvarchar(200)" [ not null ]
+	SoDienThoai "nvarchar(20)"
+	DiaChi "nvarchar(255)"
+	TrangThai bit [ not null, default: 1 ]
+}
+
+Table KhachHang [headercolor: #2ecc71] {
+	MaKH int [ pk, increment, not null ]
+	HoTen "nvarchar(150)" [ not null ]
+	SoDienThoai "nvarchar(20)"
+	Email "nvarchar(150)"
+	NgayTao "datetime2(0)" [ not null ]
+	TrangThai bit [ not null, default: 1 ]
+}
+
+Table TonKho [headercolor: #9b59b6] {
+	MaSP "nvarchar(30)" [ pk, not null ]
+	MaKho "nvarchar(10)" [ pk, not null ]
+	SoLuongTon "decimal(18,3)" [ not null, default: 0 ]
+	NgayCapNhat "datetime2(0)" [ not null ]
+	RowVer rowversion [ not null ]
+}
+
+Table GiaoDichTonKho [headercolor: #9b59b6] {
+	MaGiaoDich bigint [ pk, increment, not null ]
+	NgayGiaoDich "datetime2(3)" [ not null ]
+	MaSP "nvarchar(30)" [ not null ]
+	MaKho "nvarchar(10)" [ not null ]
+	LoaiGiaoDich "nvarchar(20)" [ not null ]
+	SoLuongThayDoi "decimal(18,3)" [ not null ]
+	SoDuSau "decimal(18,3)" [ not null ]
+	MaChungTu "nvarchar(30)"
+	NguoiThucHien int
+}
+
+Table PhieuNhap [headercolor: #e67e22] {
+	MaPhieuNhap int [ pk, increment, not null ]
+	SoChungTu "nvarchar(30)" [ not null, unique ]
+	MaKho "nvarchar(10)" [ not null ]
+	MaNCC "nvarchar(10)" [ not null ]
+	NguoiLap int [ not null ]
+	NguoiDuyet int
+	TrangThai "nvarchar(20)" [ not null, default: 'NHAP' ]
+	NgayLap "datetime2(0)" [ not null ]
+	NgayDuyet "datetime2(0)"
+}
+
+Table ChiTietPhieuNhap [headercolor: #e67e22] {
+	MaPhieuNhap int [ pk, not null ]
+	MaSP "nvarchar(30)" [ pk, not null ]
+	SoLuong "decimal(18,3)" [ not null ]
+	DonGiaNhap "decimal(18,2)" [ not null ]
+}
+
+Table PhieuXuat [headercolor: #e67e22] {
+	MaPhieuXuat int [ pk, increment, not null ]
+	SoChungTu "nvarchar(30)" [ not null, unique ]
+	MaKho "nvarchar(10)" [ not null ]
+	LoaiXuat "nvarchar(20)" [ not null ]
+	MaNCC "nvarchar(10)"
+	NguoiLap int [ not null ]
+	NguoiDuyet int
+	TrangThai "nvarchar(20)" [ not null, default: 'NHAP' ]
+	NgayLap "datetime2(0)" [ not null ]
+	NgayDuyet "datetime2(0)"
+}
+
+Table ChiTietPhieuXuat [headercolor: #e67e22] {
+	MaPhieuXuat int [ pk, not null ]
+	MaSP "nvarchar(30)" [ pk, not null ]
+	SoLuong "decimal(18,3)" [ not null ]
+}
+
+Table PhieuDieuChuyen [headercolor: #e67e22] {
+	MaPhieuDC int [ pk, increment, not null ]
+	SoChungTu "nvarchar(30)" [ not null, unique ]
+	MaKhoXuat "nvarchar(10)" [ not null ]
+	MaKhoNhan "nvarchar(10)" [ not null ]
+	NguoiLap int [ not null ]
+	NguoiDuyet int
+	NguoiXacNhan int
+	TrangThai "nvarchar(20)" [ not null, default: 'NHAP' ]
+	NgayLap "datetime2(0)" [ not null ]
+	NgayDuyet "datetime2(0)"
+	NgayXuat "datetime2(0)"
+	NgayNhan "datetime2(0)"
+}
+
+Table ChiTietDieuChuyen [headercolor: #e67e22] {
+	MaPhieuDC int [ pk, not null ]
+	MaSP "nvarchar(30)" [ pk, not null ]
+	SoLuongXuat "decimal(18,3)" [ not null ]
+	SoLuongNhan "decimal(18,3)"
+	LyDoChenhLech "nvarchar(255)"
+	ChenhLech "decimal(18,3)"
+}
+
+Table PhieuKiemKe [headercolor: #e67e22] {
+	MaPhieuKK int [ pk, increment, not null ]
+	SoChungTu "nvarchar(30)" [ not null, unique ]
+	MaKho "nvarchar(10)" [ not null ]
+	NguoiLap int [ not null ]
+	NguoiDuyet int
+	TrangThai "nvarchar(20)" [ not null, default: 'DANG_KIEM_KE' ]
+	NgayLap "datetime2(0)" [ not null ]
+	NgayDuyet "datetime2(0)"
+}
+
+Table ChiTietKiemKe [headercolor: #e67e22] {
+	MaPhieuKK int [ pk, not null ]
+	MaSP "nvarchar(30)" [ pk, not null ]
+	SoLuongSo "decimal(18,3)" [ not null ]
+	SoLuongThucTe "decimal(18,3)"
+	ChenhLech "decimal(18,3)"
+}
+
+Table HoaDon [headercolor: #e67e22] {
+	MaHoaDon int [ pk, increment, not null ]
+	SoHoaDon "nvarchar(30)" [ not null, unique ]
+	MaKho "nvarchar(10)" [ not null ]
+	MaKH int [ not null ]
+	NguoiLap int [ not null ]
+	TongTien "decimal(18,2)" [ not null, default: 0 ]
+	TrangThai "nvarchar(20)" [ not null, default: 'NHAP' ]
+	NgayLap "datetime2(0)" [ not null ]
+	NgayThanhToan "datetime2(0)"
+	HinhThucThanhToan "nvarchar(30)"
+}
+
+Table ChiTietHoaDon [headercolor: #e67e22] {
+	MaHoaDon int [ pk, not null ]
+	MaSP "nvarchar(30)" [ pk, not null ]
+	SoLuong "decimal(18,3)" [ not null ]
+	DonGiaBan "decimal(18,2)" [ not null ]
+	ThanhTien "decimal(18,2)"
+}
+
+Table YeuCauHuyDoiTra [headercolor: #e67e22] {
+	MaYeuCau int [ pk, increment, not null ]
+	MaHoaDon int [ not null ]
+	LoaiYeuCau "nvarchar(10)" [ not null ]
+	NguoiYeuCau int [ not null ]
+	NguoiDuyet int
+	TrangThai "nvarchar(20)" [ not null, default: 'CHO_DUYET' ]
+	LyDo "nvarchar(255)" [ not null ]
+	NgayYeuCau "datetime2(0)" [ not null ]
+	NgayDuyet "datetime2(0)"
+
+	indexes {
+		(MaYeuCau, MaHoaDon) [ name: 'UQ_YeuCauHuyDoiTra_MaYeuCau_MaHoaDon', unique ]
+	}
+}
+
+Table ChiTietDoiTra [headercolor: #e67e22] {
+	MaYeuCau int [ pk, not null ]
+	MaHoaDon int [ not null ]
+	MaSP "nvarchar(30)" [ pk, not null ]
+	SoLuongTra "decimal(18,3)" [ not null ]
+}
+
+Ref FK_Kho_MaChiNhanh {
+	Kho.MaChiNhanh > ChiNhanh.MaChiNhanh [ delete: no action, update: no action ]
+}
+
+Ref FK_NhanVien_MaVaiTro {
+	NhanVien.MaVaiTro > VaiTro.MaVaiTro [ delete: no action, update: no action ]
+}
+
+Ref FK_NhanVien_MaChiNhanh {
+	NhanVien.MaChiNhanh > ChiNhanh.MaChiNhanh [ delete: no action, update: no action ]
+}
+
+Ref FK_TaiKhoan_MaNV {
+	TaiKhoan.MaNV - NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_PhanCongKho_MaNV {
+	PhanCongKho.MaNV > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_PhanCongKho_MaKho {
+	PhanCongKho.MaKho > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_DanhMucSanPham_MaDanhMucCha {
+	DanhMucSanPham.MaDanhMucCha > DanhMucSanPham.MaDanhMuc [ delete: no action, update: no action ]
+}
+
+Ref FK_SanPham_MaDanhMuc {
+	SanPham.MaDanhMuc > DanhMucSanPham.MaDanhMuc [ delete: no action, update: no action ]
+}
+
+Ref FK_SanPham_MaDVT {
+	SanPham.MaDVT > DonViTinh.MaDVT [ delete: no action, update: no action ]
+}
+
+Ref FK_GiaBan_MaSP {
+	GiaBan.MaSP - SanPham.MaSP [ delete: no action, update: no action ]
+}
+
+Ref FK_GiaBan_NguoiCapNhat {
+	GiaBan.NguoiCapNhat > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_TonKho_MaSP {
+	TonKho.MaSP > SanPham.MaSP [ delete: no action, update: no action ]
+}
+
+Ref FK_TonKho_MaKho {
+	TonKho.MaKho > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_GiaoDichTonKho_MaSP {
+	GiaoDichTonKho.MaSP > SanPham.MaSP [ delete: no action, update: no action ]
+}
+
+Ref FK_GiaoDichTonKho_MaKho {
+	GiaoDichTonKho.MaKho > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_GiaoDichTonKho_NguoiThucHien {
+	GiaoDichTonKho.NguoiThucHien > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuNhap_MaKho {
+	PhieuNhap.MaKho > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuNhap_MaNCC {
+	PhieuNhap.MaNCC > NhaCungCap.MaNCC [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuNhap_NguoiLap {
+	PhieuNhap.NguoiLap > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuNhap_NguoiDuyet {
+	PhieuNhap.NguoiDuyet > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietPhieuNhap_MaPhieuNhap {
+	ChiTietPhieuNhap.MaPhieuNhap > PhieuNhap.MaPhieuNhap [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietPhieuNhap_MaSP {
+	ChiTietPhieuNhap.MaSP > SanPham.MaSP [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuXuat_MaKho {
+	PhieuXuat.MaKho > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuXuat_MaNCC {
+	PhieuXuat.MaNCC > NhaCungCap.MaNCC [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuXuat_NguoiLap {
+	PhieuXuat.NguoiLap > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuXuat_NguoiDuyet {
+	PhieuXuat.NguoiDuyet > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietPhieuXuat_MaPhieuXuat {
+	ChiTietPhieuXuat.MaPhieuXuat > PhieuXuat.MaPhieuXuat [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietPhieuXuat_MaSP {
+	ChiTietPhieuXuat.MaSP > SanPham.MaSP [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuDieuChuyen_MaKhoXuat {
+	PhieuDieuChuyen.MaKhoXuat > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuDieuChuyen_MaKhoNhan {
+	PhieuDieuChuyen.MaKhoNhan > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuDieuChuyen_NguoiLap {
+	PhieuDieuChuyen.NguoiLap > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuDieuChuyen_NguoiDuyet {
+	PhieuDieuChuyen.NguoiDuyet > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuDieuChuyen_NguoiXacNhan {
+	PhieuDieuChuyen.NguoiXacNhan > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietDieuChuyen_MaPhieuDC {
+	ChiTietDieuChuyen.MaPhieuDC > PhieuDieuChuyen.MaPhieuDC [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietDieuChuyen_MaSP {
+	ChiTietDieuChuyen.MaSP > SanPham.MaSP [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuKiemKe_MaKho {
+	PhieuKiemKe.MaKho > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuKiemKe_NguoiLap {
+	PhieuKiemKe.NguoiLap > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_PhieuKiemKe_NguoiDuyet {
+	PhieuKiemKe.NguoiDuyet > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietKiemKe_MaPhieuKK {
+	ChiTietKiemKe.MaPhieuKK > PhieuKiemKe.MaPhieuKK [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietKiemKe_MaSP {
+	ChiTietKiemKe.MaSP > SanPham.MaSP [ delete: no action, update: no action ]
+}
+
+Ref FK_HoaDon_MaKho {
+	HoaDon.MaKho > Kho.MaKho [ delete: no action, update: no action ]
+}
+
+Ref FK_HoaDon_MaKH {
+	HoaDon.MaKH > KhachHang.MaKH [ delete: no action, update: no action ]
+}
+
+Ref FK_HoaDon_NguoiLap {
+	HoaDon.NguoiLap > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietHoaDon_MaHoaDon {
+	ChiTietHoaDon.MaHoaDon > HoaDon.MaHoaDon [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietHoaDon_MaSP {
+	ChiTietHoaDon.MaSP > SanPham.MaSP [ delete: no action, update: no action ]
+}
+
+Ref FK_YeuCauHuyDoiTra_MaHoaDon {
+	YeuCauHuyDoiTra.MaHoaDon > HoaDon.MaHoaDon [ delete: no action, update: no action ]
+}
+
+Ref FK_YeuCauHuyDoiTra_NguoiYeuCau {
+	YeuCauHuyDoiTra.NguoiYeuCau > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_YeuCauHuyDoiTra_NguoiDuyet {
+	YeuCauHuyDoiTra.NguoiDuyet > NhanVien.MaNV [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietDoiTra_YeuCau {
+	ChiTietDoiTra.(MaYeuCau, MaHoaDon) > YeuCauHuyDoiTra.(MaYeuCau, MaHoaDon) [ delete: no action, update: no action ]
+}
+
+Ref FK_ChiTietDoiTra_ChiTietHoaDon {
+	ChiTietDoiTra.(MaHoaDon, MaSP) > ChiTietHoaDon.(MaHoaDon, MaSP) [ delete: no action, update: no action ]
+}
