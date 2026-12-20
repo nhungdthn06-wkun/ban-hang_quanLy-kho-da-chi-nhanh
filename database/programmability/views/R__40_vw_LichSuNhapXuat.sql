@@ -1,6 +1,7 @@
--- views/R__40_vw_LichSuNhapXuat.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- views/R__40_vw_LichSuNhapXuat.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
--- UC14: lịch sử biến động tồn kho (sổ GiaoDichTonKho) kèm người thực hiện.
+-- UC14: lịch sử nhập / xuất / điều chuyển / bán / kiểm kê (sổ GiaoDichTonKho) kèm người thực hiện.
+-- Điều chuyển có 2 dòng: DIEU_CHUYEN_RA ở kho xuất và DIEU_CHUYEN_VAO ở kho nhận (cùng MaChungTu).
 CREATE OR ALTER VIEW dbo.vw_LichSuNhapXuat
 AS
 SELECT g.MaGiaoDich, g.NgayGiaoDich, g.MaKho, k.MaChiNhanh, g.MaSP, sp.TenSP,
@@ -9,5 +10,6 @@ SELECT g.MaGiaoDich, g.NgayGiaoDich, g.MaKho, k.MaChiNhanh, g.MaSP, sp.TenSP,
 FROM dbo.GiaoDichTonKho g
 JOIN dbo.Kho k       ON k.MaKho = g.MaKho
 JOIN dbo.SanPham sp  ON sp.MaSP = g.MaSP
-LEFT JOIN dbo.TaiKhoan tk ON tk.MaNV = g.NguoiThucHien;
+LEFT JOIN dbo.TaiKhoan tk ON tk.MaNV = g.NguoiThucHien
+WHERE g.MaKho IN (SELECT MaKho FROM dbo.fn_KhoPhamViHienTai());
 GO

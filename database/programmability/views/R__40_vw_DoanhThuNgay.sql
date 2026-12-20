@@ -1,7 +1,7 @@
--- views/R__40_vw_DoanhThuNgay.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- views/R__40_vw_DoanhThuNgay.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
--- UC17: doanh thu theo ngày thanh toán, kho, chi nhánh, nhân viên bán.
--- Doanh thu thuần = tổng hóa đơn - giá trị hàng hủy/đổi trả đã được duyệt.
+-- UC17: doanh thu theo ngày thanh toán, kho, chi nhánh, nhân viên bán (lọc phạm vi kho, BR09).
+-- Doanh thu thuần = tổng hóa đơn - tiền hàng hủy/đổi trả ĐÃ DUYỆT (theo đơn giá bán đã chốt trên hóa đơn).
 CREATE OR ALTER VIEW dbo.vw_DoanhThuNgay
 AS
 SELECT CAST(h.NgayThanhToan AS DATE) AS Ngay, h.MaKho, k.MaChiNhanh, h.NguoiLap AS MaNVBan,
@@ -18,5 +18,6 @@ OUTER APPLY (
     JOIN dbo.ChiTietHoaDon cthd ON cthd.MaHoaDon = ct.MaHoaDon AND cthd.MaSP = ct.MaSP
     WHERE y.MaHoaDon = h.MaHoaDon AND y.TrangThai = N'DA_DUYET') tra
 WHERE h.TrangThai <> N'NHAP'
+  AND h.MaKho IN (SELECT MaKho FROM dbo.fn_KhoPhamViHienTai())
 GROUP BY CAST(h.NgayThanhToan AS DATE), h.MaKho, k.MaChiNhanh, h.NguoiLap;
 GO

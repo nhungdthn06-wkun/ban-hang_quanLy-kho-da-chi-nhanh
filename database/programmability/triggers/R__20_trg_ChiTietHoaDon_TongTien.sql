@@ -1,4 +1,4 @@
--- triggers/R__20_trg_ChiTietHoaDon_TongTien.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- triggers/R__20_trg_ChiTietHoaDon_TongTien.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
 -- BR05: TongTien của hóa đơn luôn bằng SUM(ThanhTien) của các dòng chi tiết.
 -- BR07: chỉ được thêm, sửa, xóa dòng khi hóa đơn còn ở trạng thái NHAP.

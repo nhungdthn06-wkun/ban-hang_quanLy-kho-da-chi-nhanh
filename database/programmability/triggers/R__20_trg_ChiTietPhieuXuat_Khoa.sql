@@ -1,4 +1,4 @@
--- triggers/R__20_trg_ChiTietPhieuXuat_Khoa.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- triggers/R__20_trg_ChiTietPhieuXuat_Khoa.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
 -- BR07: phiếu xuất đã gửi duyệt / đã chốt thì không sửa được chi tiết.
 CREATE OR ALTER TRIGGER dbo.trg_ChiTietPhieuXuat_Khoa

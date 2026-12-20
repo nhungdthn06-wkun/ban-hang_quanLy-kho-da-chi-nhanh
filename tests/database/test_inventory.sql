@@ -1,492 +1,615 @@
 -- ============================================================================
--- tests/database/test_inventory.sql  |  DT02 - Kiểm thử nghiệp vụ tồn kho  |  Lê Trung Phúc
+-- tests/database/test_inventory.sql  |  DT02 - Kiểm thử nghiệp vụ, phân quyền, tồn kho  |  Lê Trung Phúc
 --
--- Chạy sau khi Flyway đã tạo bảng, nạp seed và các đối tượng trong database/programmability,
+-- Chạy sau khi Flyway đã chạy V1 (cấu trúc) + seed của nhóm + database/programmability,
 -- và đã chạy database/security/roles_permissions.sql lần 2:
 --   sqlcmd -S localhost -E -C -I -f 65001 -b -d DT02 -i tests\database\test_inventory.sql
 --
--- Không phụ thuộc mã nhân viên cố định: người dùng, kho, sản phẩm được tìm theo vai trò và phân công.
--- Mỗi kiểm tra ghi một dòng vào #KetQua (DAT / SAI). Cuối file in bảng tổng hợp và báo lỗi nếu có dòng SAI,
--- nên sqlcmd -b trả mã thoát khác 0 khi kiểm thử thất bại.
+-- Cách kiểm thử (khớp với cách ứng dụng chạy thật):
+--   * Mọi thao tác nghiệp vụ chạy bằng user dt02_app (EXECUTE AS USER), tức là chỉ với quyền tối thiểu
+--     của role r_UngDung; trước mỗi thao tác gọi usp_PhienLamViec_Dat bằng TÊN ĐĂNG NHẬP trong seed
+--     (admin, cn01.ql, kho01.ql, kho01.nv, bh01.nv, cn02.ql, kho02.ql, kho02.nv, bh02.nv).
+--   * Mã kho, sản phẩm, nhà cung cấp, trạng thái đúng như seed: KHO01..KHO06, SP001..SP020, SP_DEMO, NCC01.
+--     kho01.ql quản lý KHO01 + KHO02 (chi nhánh CN01); kho02.ql quản lý KHO03 + KHO04 (CN02).
+--   * Mỗi kiểm tra so sánh với một KẾT QUẢ CỤ THỂ (mã lỗi, số lượng tồn, người ghi nhật ký...).
+--     Cuối file in bảng tổng hợp và THROW nếu có dòng SAI, nên sqlcmd -b trả mã thoát khác 0.
 -- Lưu ý: kiểm thử TẠO dữ liệu thật (phiếu, hóa đơn...). Chỉ chạy trên CSDL phát triển.
+--        Giá bán, mật khẩu, trạng thái tài khoản bị đổi trong lúc test được trả lại như cũ ở cuối file.
 -- ============================================================================
 SET NOCOUNT ON;
 SET XACT_ABORT OFF;
-EXEC sys.sp_set_session_context @key = N'MaNV', @value = NULL;
 GO
-
 IF OBJECT_ID(N'tempdb..#KetQua') IS NOT NULL DROP TABLE #KetQua;
 CREATE TABLE #KetQua (STT INT IDENTITY(1,1), Luong NVARCHAR(20), KiemTra NVARCHAR(200), KetQua NVARCHAR(4), ChiTiet NVARCHAR(400));
-
--- ---------------------------------------------------------------- Chuẩn bị: tìm người dùng, kho, sản phẩm mẫu
-IF OBJECT_ID(N'tempdb..#C') IS NOT NULL DROP TABLE #C;
-CREATE TABLE #C (
-    Kho NVARCHAR(10), KhoCungCN NVARCHAR(10), KhoKhacCN NVARCHAR(10),
-    Admin INT, QLCN INT, QLKho INT, NVKho INT, BanHang INT, QLKhoKhac INT, NVKhoKhac INT, QLCNKhac INT,
-    SP1 NVARCHAR(30), SP2 NVARCHAR(30), SP3 NVARCHAR(30), KH INT);
-
-DECLARE @Kho NVARCHAR(10) = (
-    SELECT TOP (1) pc.MaKho FROM dbo.PhanCongKho pc JOIN dbo.NhanVien nv ON nv.MaNV = pc.MaNV
-    WHERE nv.MaVaiTro = N'NV_BAN_HANG' AND nv.TrangThai = 1
-      AND EXISTS (SELECT 1 FROM dbo.PhanCongKho q WHERE q.MaKho = pc.MaKho AND q.LoaiPhanCong = N'QUAN_LY')
-      AND EXISTS (SELECT 1 FROM dbo.PhanCongKho q JOIN dbo.NhanVien n2 ON n2.MaNV = q.MaNV
-                  WHERE q.MaKho = pc.MaKho AND n2.MaVaiTro = N'NV_KHO')
-    ORDER BY pc.MaKho);
-DECLARE @CN NVARCHAR(10) = (SELECT MaChiNhanh FROM dbo.Kho WHERE MaKho = @Kho);
-DECLARE @KhoKhac NVARCHAR(10) = (
-    SELECT TOP (1) k.MaKho FROM dbo.Kho k
-    WHERE k.MaChiNhanh <> @CN
-      AND EXISTS (SELECT 1 FROM dbo.PhanCongKho q WHERE q.MaKho = k.MaKho AND q.LoaiPhanCong = N'QUAN_LY')
-      AND EXISTS (SELECT 1 FROM dbo.PhanCongKho q JOIN dbo.NhanVien n2 ON n2.MaNV = q.MaNV
-                  WHERE q.MaKho = k.MaKho AND n2.MaVaiTro = N'NV_KHO')
-    ORDER BY k.MaKho);
-DECLARE @BanHang INT = (SELECT TOP (1) pc.MaNV FROM dbo.PhanCongKho pc JOIN dbo.NhanVien nv ON nv.MaNV = pc.MaNV
-                        WHERE pc.MaKho = @Kho AND nv.MaVaiTro = N'NV_BAN_HANG' ORDER BY pc.MaNV);
-
-INSERT INTO #C
-SELECT @Kho,
-       -- Kho NV bán hàng KHÔNG được phân công (để thử BR09): ưu tiên cùng chi nhánh, không có thì lấy kho chi nhánh khác
-       (SELECT TOP (1) k.MaKho FROM dbo.Kho k WHERE k.MaKho <> @Kho
-          AND NOT EXISTS (SELECT 1 FROM dbo.PhanCongKho q WHERE q.MaKho = k.MaKho AND q.MaNV = @BanHang)
-        ORDER BY CASE WHEN k.MaChiNhanh = @CN THEN 0 ELSE 1 END, k.MaKho),
-       @KhoKhac,
-       (SELECT TOP (1) MaNV FROM dbo.NhanVien WHERE MaVaiTro = N'QUAN_TRI' AND TrangThai = 1 ORDER BY MaNV),
-       (SELECT TOP (1) MaNV FROM dbo.NhanVien WHERE MaVaiTro = N'QL_CHI_NHANH' AND MaChiNhanh = @CN AND TrangThai = 1 ORDER BY MaNV),
-       (SELECT MaNV FROM dbo.PhanCongKho WHERE MaKho = @Kho AND LoaiPhanCong = N'QUAN_LY'),
-       (SELECT TOP (1) pc.MaNV FROM dbo.PhanCongKho pc JOIN dbo.NhanVien nv ON nv.MaNV = pc.MaNV
-         WHERE pc.MaKho = @Kho AND nv.MaVaiTro = N'NV_KHO' ORDER BY pc.MaNV),
-       @BanHang,
-       (SELECT MaNV FROM dbo.PhanCongKho WHERE MaKho = @KhoKhac AND LoaiPhanCong = N'QUAN_LY'),
-       (SELECT TOP (1) pc.MaNV FROM dbo.PhanCongKho pc JOIN dbo.NhanVien nv ON nv.MaNV = pc.MaNV
-         WHERE pc.MaKho = @KhoKhac AND nv.MaVaiTro = N'NV_KHO' ORDER BY pc.MaNV),
-       (SELECT TOP (1) nv.MaNV FROM dbo.NhanVien nv JOIN dbo.Kho k ON k.MaChiNhanh = nv.MaChiNhanh
-         WHERE k.MaKho = @KhoKhac AND nv.MaVaiTro = N'QL_CHI_NHANH' AND nv.TrangThai = 1 ORDER BY nv.MaNV),
-       NULL, NULL, NULL,
-       (SELECT TOP (1) MaKH FROM dbo.KhachHang WHERE TrangThai = 1 ORDER BY MaKH);
-
--- Ba sản phẩm còn hàng nhiều tại kho chính, có giá bán, đang kinh doanh
-;WITH sp AS (
-    SELECT t.MaSP, ROW_NUMBER() OVER (ORDER BY t.MaSP) AS rn
-    FROM dbo.TonKho t JOIN dbo.GiaBan g ON g.MaSP = t.MaSP JOIN dbo.SanPham s ON s.MaSP = t.MaSP
-    WHERE t.MaKho = @Kho AND t.SoLuongTon >= 50 AND s.TrangThai = 1)
-UPDATE #C SET SP1 = (SELECT MaSP FROM sp WHERE rn = 1),
-              SP2 = (SELECT MaSP FROM sp WHERE rn = 2),
-              SP3 = (SELECT MaSP FROM sp WHERE rn = 3);
-
-SELECT * FROM #C;
-IF EXISTS (SELECT 1 FROM #C WHERE Kho IS NULL OR KhoCungCN IS NULL OR KhoKhacCN IS NULL OR Admin IS NULL OR QLCN IS NULL
-           OR QLKho IS NULL OR NVKho IS NULL OR BanHang IS NULL OR QLKhoKhac IS NULL OR NVKhoKhac IS NULL
-           OR QLCNKhac IS NULL OR SP1 IS NULL OR SP3 IS NULL OR KH IS NULL)
-    THROW 59999, N'Dữ liệu seed chưa đủ để kiểm thử (cần >= 2 chi nhánh, mỗi chi nhánh có QL chi nhánh, QL kho, NV kho, NV bán hàng).', 1;
 GO
-
--- ============================================================================ LUỒNG 1: Đổi giá và tra giá theo thời điểm
-DECLARE @Admin INT, @BanHang INT, @SP1 NVARCHAR(30);
-SELECT @Admin = Admin, @BanHang = BanHang, @SP1 = SP1 FROM #C;
-DECLARE @GiaCu DECIMAL(18,2) = (SELECT GiaBan FROM dbo.GiaBan WHERE MaSP = @SP1);
-DECLARE @GiaMoi DECIMAL(18,2) = @GiaCu + 1000;
-DECLARE @TruocKhiDoi DATETIME2(0) = SYSUTCDATETIME();   -- Temporal Table lưu theo giờ UTC
-WAITFOR DELAY '00:00:01.100';
-EXEC dbo.usp_GiaBan_CapNhat @MaSP = @SP1, @GiaMoi = @GiaMoi, @NguoiCapNhat = @Admin;
-
-INSERT INTO #KetQua SELECT N'1 Giá', N'Admin đổi giá: giá hiện hành = giá mới (BR02)',
-    CASE WHEN (SELECT GiaBan FROM dbo.GiaBan WHERE MaSP = @SP1) = @GiaMoi THEN N'DAT' ELSE N'SAI' END, NULL;
-INSERT INTO #KetQua SELECT N'1 Giá', N'fn_GiaTaiThoiDiem trả về giá cũ trước lúc đổi (UC05)',
-    CASE WHEN (SELECT GiaBan FROM dbo.fn_GiaTaiThoiDiem(@SP1, @TruocKhiDoi)) = @GiaCu THEN N'DAT' ELSE N'SAI' END, NULL;
-INSERT INTO #KetQua SELECT N'1 Giá', N'Nhật ký ghi giá cũ và giá mới (BR10)',
-    CASE WHEN EXISTS (SELECT 1 FROM dbo.NhatKyKiemToan WHERE TenBang = N'GiaBan' AND KhoaBanGhi = @SP1
-                      AND TRY_CAST(GiaTriCu AS DECIMAL(18,2)) = @GiaCu AND TRY_CAST(GiaTriMoi AS DECIMAL(18,2)) = @GiaMoi)
-         THEN N'DAT' ELSE N'SAI' END, NULL;
-BEGIN TRY
-    EXEC dbo.usp_GiaBan_CapNhat @SP1, 1000, @BanHang;
-    INSERT INTO #KetQua VALUES (N'1 Giá', N'NV bán hàng không được đổi giá (BR02)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'1 Giá', N'NV bán hàng không được đổi giá (BR02)',
-        CASE WHEN ERROR_NUMBER() = 50120 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-GO
-
--- ============================================================================ LUỒNG 2: Nhập kho
-DECLARE @Kho NVARCHAR(10), @NVKho INT, @QLKho INT, @QLKhoKhac INT, @SP1 NVARCHAR(30), @SP2 NVARCHAR(30);
-SELECT @Kho = Kho, @NVKho = NVKho, @QLKho = QLKho, @QLKhoKhac = QLKhoKhac, @SP1 = SP1, @SP2 = SP2 FROM #C;
-DECLARE @PN INT, @Ton1 DECIMAL(18,3), @Ton2 DECIMAL(18,3), @SoGD INT;
-SELECT @Ton1 = SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP1;
-SELECT @Ton2 = SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2;
-
-EXEC dbo.usp_PhieuNhap_Tao @MaKho = @Kho, @MaNCC = N'NCC01', @NguoiLap = @NVKho, @MaPhieuNhap = @PN OUTPUT;
-INSERT INTO dbo.ChiTietPhieuNhap (MaPhieuNhap, MaSP, SoLuong, DonGiaNhap) VALUES (@PN, @SP1, 10, 50000), (@PN, @SP2, 5, 70000);
-EXEC dbo.usp_PhieuNhap_GuiDuyet @PN;
-
-INSERT INTO #KetQua SELECT N'2 Nhập', N'Gửi duyệt chưa làm thay đổi tồn kho (BR07)',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP1) = @Ton1 THEN N'DAT' ELSE N'SAI' END, NULL;
-BEGIN TRY
-    EXEC dbo.usp_PhieuNhap_Duyet @PN, @NVKho;
-    INSERT INTO #KetQua VALUES (N'2 Nhập', N'Người lập không tự duyệt (BR13)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'2 Nhập', N'Người lập không tự duyệt (BR13)', CASE WHEN ERROR_NUMBER() = 50004 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-BEGIN TRY
-    EXEC dbo.usp_PhieuNhap_Duyet @PN, @QLKhoKhac;
-    INSERT INTO #KetQua VALUES (N'2 Nhập', N'QL kho khác chi nhánh không duyệt được (BR09)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'2 Nhập', N'QL kho khác chi nhánh không duyệt được (BR09)', CASE WHEN ERROR_NUMBER() = 50005 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-
-SELECT @SoGD = COUNT(*) FROM dbo.GiaoDichTonKho;
-EXEC dbo.usp_PhieuNhap_Duyet @PN, @QLKho;
-INSERT INTO #KetQua SELECT N'2 Nhập', N'QL kho duyệt: tồn tăng đúng số lượng nhập',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP1) = @Ton1 + 10
-          AND (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2) = @Ton2 + 5 THEN N'DAT' ELSE N'SAI' END, NULL;
-INSERT INTO #KetQua SELECT N'2 Nhập', N'Ghi 2 dòng sổ GiaoDichTonKho loại NHAP',
-    CASE WHEN (SELECT COUNT(*) FROM dbo.GiaoDichTonKho) = @SoGD + 2 THEN N'DAT' ELSE N'SAI' END, NULL;
-INSERT INTO #KetQua SELECT N'2 Nhập', N'Nhật ký ghi hành động DUYET (BR10)',
-    CASE WHEN EXISTS (SELECT 1 FROM dbo.NhatKyKiemToan n JOIN dbo.PhieuNhap p ON p.SoChungTu = n.KhoaBanGhi
-                      WHERE p.MaPhieuNhap = @PN AND n.HanhDong = N'DUYET') THEN N'DAT' ELSE N'SAI' END, NULL;
-BEGIN TRY
-    UPDATE dbo.ChiTietPhieuNhap SET SoLuong = 999 WHERE MaPhieuNhap = @PN;
-    INSERT INTO #KetQua VALUES (N'2 Nhập', N'Không sửa được chi tiết phiếu đã chốt (BR07)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'2 Nhập', N'Không sửa được chi tiết phiếu đã chốt (BR07)', CASE WHEN ERROR_NUMBER() = 50102 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-BEGIN TRY
-    UPDATE dbo.PhieuNhap SET TrangThai = N'NHAP' WHERE MaPhieuNhap = @PN;
-    INSERT INTO #KetQua VALUES (N'2 Nhập', N'Không quay lui trạng thái (BR07)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'2 Nhập', N'Không quay lui trạng thái (BR07)', CASE WHEN ERROR_NUMBER() = 50110 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-
--- Hủy phiếu nháp: không ảnh hưởng tồn kho, có nhật ký HUY
-DECLARE @PN2 INT;
-EXEC dbo.usp_PhieuNhap_Tao @Kho, N'NCC01', @NVKho, @PN2 OUTPUT;
-EXEC dbo.usp_ChungTu_Huy N'PN', @PN2, @NVKho;
-INSERT INTO #KetQua SELECT N'2 Nhập', N'Hủy phiếu nháp: trạng thái HUY, có nhật ký',
-    CASE WHEN (SELECT TrangThai FROM dbo.PhieuNhap WHERE MaPhieuNhap = @PN2) = N'HUY'
-          AND EXISTS (SELECT 1 FROM dbo.NhatKyKiemToan n JOIN dbo.PhieuNhap p ON p.SoChungTu = n.KhoaBanGhi
-                      WHERE p.MaPhieuNhap = @PN2 AND n.HanhDong = N'HUY') THEN N'DAT' ELSE N'SAI' END, NULL;
-EXEC sys.sp_set_session_context @key = N'MaNV', @value = NULL;
-GO
-
--- ============================================================================ LUỒNG 3: Xuất khác (hủy hỏng) và chống âm kho
-DECLARE @Kho NVARCHAR(10), @NVKho INT, @QLKho INT, @SP3 NVARCHAR(30);
-SELECT @Kho = Kho, @NVKho = NVKho, @QLKho = QLKho, @SP3 = SP3 FROM #C;
-DECLARE @PX INT, @Ton DECIMAL(18,3);
-SELECT @Ton = SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP3;
-
-BEGIN TRY
-    EXEC dbo.usp_PhieuXuat_Tao @Kho, N'HUY_HONG', N'NCC01', @NVKho, @PX OUTPUT;
-    INSERT INTO #KetQua VALUES (N'3 Xuất', N'Xuất hủy hỏng không được ghi nhà cung cấp', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'3 Xuất', N'Xuất hủy hỏng không được ghi nhà cung cấp', CASE WHEN ERROR_NUMBER() = 50011 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-
-EXEC dbo.usp_PhieuXuat_Tao @Kho, N'HUY_HONG', NULL, @NVKho, @PX OUTPUT;
-INSERT INTO dbo.ChiTietPhieuXuat (MaPhieuXuat, MaSP, SoLuong) VALUES (@PX, @SP3, @Ton + 1);   -- nhiều hơn tồn
-EXEC dbo.usp_PhieuXuat_GuiDuyet @PX;
-BEGIN TRY
-    EXEC dbo.usp_PhieuXuat_Duyet @PX, @QLKho;
-    INSERT INTO #KetQua VALUES (N'3 Xuất', N'Duyệt xuất vượt tồn bị chặn (BR01)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'3 Xuất', N'Duyệt xuất vượt tồn bị chặn (BR01)', CASE WHEN ERROR_NUMBER() = 50001 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-INSERT INTO #KetQua SELECT N'3 Xuất', N'Bị chặn thì tồn không đổi, phiếu vẫn chờ duyệt (rollback)',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP3) = @Ton
-          AND (SELECT TrangThai FROM dbo.PhieuXuat WHERE MaPhieuXuat = @PX) = N'CHO_DUYET' THEN N'DAT' ELSE N'SAI' END, NULL;
-EXEC dbo.usp_PhieuXuat_Duyet @PX, @QLKho, @DongY = 0;   -- từ chối phiếu sai
-INSERT INTO #KetQua SELECT N'3 Xuất', N'Từ chối phiếu: trạng thái TU_CHOI, tồn không đổi',
-    CASE WHEN (SELECT TrangThai FROM dbo.PhieuXuat WHERE MaPhieuXuat = @PX) = N'TU_CHOI'
-          AND (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP3) = @Ton THEN N'DAT' ELSE N'SAI' END, NULL;
-
-DECLARE @PX2 INT;
-EXEC dbo.usp_PhieuXuat_Tao @Kho, N'HAO_HUT', NULL, @NVKho, @PX2 OUTPUT;
-INSERT INTO dbo.ChiTietPhieuXuat (MaPhieuXuat, MaSP, SoLuong) VALUES (@PX2, @SP3, 2);
-EXEC dbo.usp_PhieuXuat_GuiDuyet @PX2;
-EXEC dbo.usp_PhieuXuat_Duyet @PX2, @QLKho;
-INSERT INTO #KetQua SELECT N'3 Xuất', N'Duyệt xuất hao hụt 2: tồn giảm 2',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP3) = @Ton - 2 THEN N'DAT' ELSE N'SAI' END, NULL;
-BEGIN TRY
-    UPDATE dbo.TonKho SET SoLuongTon = -1 WHERE MaKho = @Kho AND MaSP = @SP3;
-    INSERT INTO #KetQua VALUES (N'3 Xuất', N'CHECK chặn tồn âm ở mức bảng', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'3 Xuất', N'CHECK chặn tồn âm ở mức bảng', CASE WHEN ERROR_NUMBER() = 547 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-GO
-
--- ============================================================================ LUỒNG 4: Bán hàng
-DECLARE @Kho NVARCHAR(10), @KhoCungCN NVARCHAR(10), @BanHang INT, @KH INT, @SP1 NVARCHAR(30), @SP2 NVARCHAR(30), @SP3 NVARCHAR(30);
-SELECT @Kho = Kho, @KhoCungCN = KhoCungCN, @BanHang = BanHang, @KH = KH, @SP1 = SP1, @SP2 = SP2, @SP3 = SP3 FROM #C;
-DECLARE @HD INT, @Ton2 DECIMAL(18,3), @Gia1 DECIMAL(18,2);
-SELECT @Ton2 = SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2;
-SELECT @Gia1 = GiaBan FROM dbo.GiaBan WHERE MaSP = @SP1;
-
-EXEC dbo.usp_HoaDon_Tao @MaKho = @Kho, @MaKH = @KH, @NguoiLap = @BanHang, @MaHoaDon = @HD OUTPUT;
-EXEC dbo.usp_HoaDon_ThemSanPham @HD, @SP2, 1;
-EXEC dbo.usp_HoaDon_ThemSanPham @HD, @SP2, 1;   -- cộng dồn thành 2
-EXEC dbo.usp_HoaDon_ThemSanPham @HD, @SP1, 1;
-EXEC dbo.usp_HoaDon_ThemSanPham @HD, @SP3, 1;
-EXEC dbo.usp_HoaDon_XoaSanPham @HD, @SP3;        -- bỏ dòng SP3
-
-INSERT INTO #KetQua SELECT N'4 Bán', N'Trigger tính TongTien = SUM(ThanhTien) (BR05)',
-    CASE WHEN (SELECT TongTien FROM dbo.HoaDon WHERE MaHoaDon = @HD) = (SELECT SUM(ThanhTien) FROM dbo.ChiTietHoaDon WHERE MaHoaDon = @HD)
-          AND (SELECT COUNT(*) FROM dbo.ChiTietHoaDon WHERE MaHoaDon = @HD) = 2 THEN N'DAT' ELSE N'SAI' END, NULL;
-INSERT INTO #KetQua SELECT N'4 Bán', N'Đơn giá chốt theo giá hiện hành lúc thêm (BR02)',
-    CASE WHEN (SELECT DonGiaBan FROM dbo.ChiTietHoaDon WHERE MaHoaDon = @HD AND MaSP = @SP1) = @Gia1 THEN N'DAT' ELSE N'SAI' END, NULL;
-INSERT INTO #KetQua SELECT N'4 Bán', N'Hóa đơn nháp chưa trừ tồn',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2) = @Ton2 THEN N'DAT' ELSE N'SAI' END, NULL;
-
-EXEC dbo.usp_HoaDon_ThanhToan @HD, N'TIEN_MAT';
-INSERT INTO #KetQua SELECT N'4 Bán', N'Thanh toán: HOAN_TAT, trừ tồn 2',
-    CASE WHEN (SELECT TrangThai FROM dbo.HoaDon WHERE MaHoaDon = @HD) = N'HOAN_TAT'
-          AND (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2) = @Ton2 - 2 THEN N'DAT' ELSE N'SAI' END, NULL;
-BEGIN TRY
-    EXEC dbo.usp_HoaDon_ThemSanPham @HD, @SP3, 1;
-    INSERT INTO #KetQua VALUES (N'4 Bán', N'Không thêm dòng vào hóa đơn đã thanh toán (BR07)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'4 Bán', N'Không thêm dòng vào hóa đơn đã thanh toán (BR07)', CASE WHEN ERROR_NUMBER() = 50003 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-BEGIN TRY
-    DECLARE @HDx INT;
-    EXEC dbo.usp_HoaDon_Tao @KhoCungCN, @KH, @BanHang, @HDx OUTPUT;
-    INSERT INTO #KetQua VALUES (N'4 Bán', N'Không bán từ kho không được phân công (BR09)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'4 Bán', N'Không bán từ kho không được phân công (BR09)', CASE WHEN ERROR_NUMBER() = 50009 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-BEGIN TRY
-    DECLARE @HDy INT, @TonSP3 DECIMAL(18,3) = (SELECT SoLuongTon + 1 FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP3);
-    EXEC dbo.usp_HoaDon_Tao @Kho, @KH, @BanHang, @HDy OUTPUT;
-    EXEC dbo.usp_HoaDon_ThemSanPham @HDy, @SP3, @TonSP3;
-    INSERT INTO #KetQua VALUES (N'4 Bán', N'Thêm số lượng vượt tồn bị chặn (BR01)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'4 Bán', N'Thêm số lượng vượt tồn bị chặn (BR01)', CASE WHEN ERROR_NUMBER() = 50001 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
--- Bỏ hóa đơn nháp vừa tạo dở
-DECLARE @HDz INT = (SELECT MAX(MaHoaDon) FROM dbo.HoaDon WHERE TrangThai = N'NHAP' AND NguoiLap = @BanHang);
-IF @HDz IS NOT NULL EXEC dbo.usp_HoaDon_XoaNhap @HDz, @BanHang;
-INSERT INTO #KetQua SELECT N'4 Bán', N'Bỏ hóa đơn nháp (usp_HoaDon_XoaNhap)',
-    CASE WHEN @HDz IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.HoaDon WHERE MaHoaDon = @HDz) THEN N'DAT' ELSE N'SAI' END, NULL;
-IF OBJECT_ID(N'tempdb..#HD') IS NOT NULL DROP TABLE #HD;
-SELECT @HD AS MaHoaDon INTO #HD;
-GO
-
--- ============================================================================ LUỒNG 5: Đổi trả và hủy hóa đơn
-DECLARE @Kho NVARCHAR(10), @BanHang INT, @QLKho INT, @QLCN INT, @QLCNKhac INT, @SP2 NVARCHAR(30), @KH INT;
-SELECT @Kho = Kho, @BanHang = BanHang, @QLKho = QLKho, @QLCN = QLCN, @QLCNKhac = QLCNKhac, @SP2 = SP2, @KH = KH FROM #C;
-DECLARE @HD INT = (SELECT MaHoaDon FROM #HD), @YC INT, @Ton DECIMAL(18,3), @Json NVARCHAR(200);
-SELECT @Ton = SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2;
-
-SET @Json = CONCAT(N'[{"MaSP":"', @SP2, N'","SoLuong":5}]');
-BEGIN TRY
-    EXEC dbo.usp_YeuCau_Tao @HD, N'DOI_TRA', @BanHang, N'Thử trả quá', @Json, @YC OUTPUT;
-    INSERT INTO #KetQua VALUES (N'5 Đổi trả', N'Không trả nhiều hơn số đã bán (BR08)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'5 Đổi trả', N'Không trả nhiều hơn số đã bán (BR08)', CASE WHEN ERROR_NUMBER() = 50018 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-
-SET @Json = CONCAT(N'[{"MaSP":"', @SP2, N'","SoLuong":1}]');
-EXEC dbo.usp_YeuCau_Tao @HD, N'DOI_TRA', @BanHang, N'Hàng lỗi', @Json, @YC OUTPUT;
-INSERT INTO #KetQua SELECT N'5 Đổi trả', N'Tạo yêu cầu: hóa đơn chuyển CHO_DUYET_DOI_TRA',
-    CASE WHEN (SELECT TrangThai FROM dbo.HoaDon WHERE MaHoaDon = @HD) = N'CHO_DUYET_DOI_TRA' THEN N'DAT' ELSE N'SAI' END, NULL;
-BEGIN TRY
-    EXEC dbo.usp_YeuCau_Duyet @YC, @QLKho;
-    INSERT INTO #KetQua VALUES (N'5 Đổi trả', N'QL kho không duyệt đổi trả (UC16)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'5 Đổi trả', N'QL kho không duyệt đổi trả (UC16)', CASE WHEN ERROR_NUMBER() = 50005 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-BEGIN TRY
-    EXEC dbo.usp_YeuCau_Duyet @YC, @QLCNKhac;
-    INSERT INTO #KetQua VALUES (N'5 Đổi trả', N'QL chi nhánh khác không duyệt được (BR09)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'5 Đổi trả', N'QL chi nhánh khác không duyệt được (BR09)', CASE WHEN ERROR_NUMBER() = 50005 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-EXEC dbo.usp_YeuCau_Duyet @YC, @QLCN;
-INSERT INTO #KetQua SELECT N'5 Đổi trả', N'QL chi nhánh duyệt: nhập lại 1 vào đúng kho bán, hóa đơn DA_DOI_TRA',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2) = @Ton + 1
-          AND (SELECT TrangThai FROM dbo.HoaDon WHERE MaHoaDon = @HD) = N'DA_DOI_TRA' THEN N'DAT' ELSE N'SAI' END, NULL;
-
--- Hủy phần còn lại của hóa đơn: trả lại toàn bộ số chưa trả
-DECLARE @YC2 INT;
-EXEC dbo.usp_YeuCau_Tao @HD, N'HUY', @BanHang, N'Khách hủy đơn', NULL, @YC2 OUTPUT;
-EXEC dbo.usp_YeuCau_Duyet @YC2, @QLCN;
-INSERT INTO #KetQua SELECT N'5 Đổi trả', N'Hủy hóa đơn: DA_HUY, tồn trở về như trước khi bán',
-    CASE WHEN (SELECT TrangThai FROM dbo.HoaDon WHERE MaHoaDon = @HD) = N'DA_HUY'
-          AND (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2) = @Ton + 2 THEN N'DAT' ELSE N'SAI' END, NULL;
-INSERT INTO #KetQua SELECT N'5 Đổi trả', N'Doanh thu thuần của hóa đơn đã hủy = 0',
-    CASE WHEN (SELECT SUM(cthd.SoLuong * cthd.DonGiaBan) FROM dbo.ChiTietHoaDon cthd WHERE cthd.MaHoaDon = @HD)
-            = (SELECT SUM(ct.SoLuongTra * cthd.DonGiaBan) FROM dbo.ChiTietDoiTra ct
-               JOIN dbo.YeuCauHuyDoiTra y ON y.MaYeuCau = ct.MaYeuCau AND y.TrangThai = N'DA_DUYET'
-               JOIN dbo.ChiTietHoaDon cthd ON cthd.MaHoaDon = ct.MaHoaDon AND cthd.MaSP = ct.MaSP
-               WHERE ct.MaHoaDon = @HD) THEN N'DAT' ELSE N'SAI' END, NULL;
-EXEC sys.sp_set_session_context @key = N'MaNV', @value = NULL;
-GO
-
--- ============================================================================ LUỒNG 6: Điều chuyển khác chi nhánh, nhận thiếu
-DECLARE @Kho NVARCHAR(10), @KhoKhac NVARCHAR(10), @QLKho INT, @QLCN INT, @NVKho INT, @NVKhoKhac INT, @QLCNKhac INT, @SP2 NVARCHAR(30);
-SELECT @Kho = Kho, @KhoKhac = KhoKhacCN, @QLKho = QLKho, @QLCN = QLCN, @NVKho = NVKho, @NVKhoKhac = NVKhoKhac,
-       @QLCNKhac = QLCNKhac, @SP2 = SP2 FROM #C;
-DECLARE @DC INT, @TonNguon DECIMAL(18,3), @TonDich DECIMAL(18,3);
-SELECT @TonNguon = SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2;
-SELECT @TonDich = ISNULL((SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @KhoKhac AND MaSP = @SP2), 0);
-
-EXEC dbo.usp_DieuChuyen_Tao @Kho, @KhoKhac, @QLCNKhac, @DC OUTPUT;     -- QL chi nhánh bên nhận lập phiếu
-INSERT INTO dbo.ChiTietDieuChuyen (MaPhieuDC, MaSP, SoLuongXuat) VALUES (@DC, @SP2, 3);
-EXEC dbo.usp_DieuChuyen_GuiDuyet @DC;
-BEGIN TRY
-    EXEC dbo.usp_DieuChuyen_Duyet @DC, @QLKho;
-    INSERT INTO #KetQua VALUES (N'6 Điều chuyển', N'Khác chi nhánh: QL kho nguồn không đủ thẩm quyền (UC09)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'6 Điều chuyển', N'Khác chi nhánh: QL kho nguồn không đủ thẩm quyền (UC09)', CASE WHEN ERROR_NUMBER() = 50005 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-EXEC dbo.usp_DieuChuyen_Duyet @DC, @QLCN;
-BEGIN TRY
-    UPDATE dbo.ChiTietDieuChuyen SET SoLuongXuat = 100 WHERE MaPhieuDC = @DC;
-    INSERT INTO #KetQua VALUES (N'6 Điều chuyển', N'Phiếu đã duyệt không sửa được chi tiết (BR07)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'6 Điều chuyển', N'Phiếu đã duyệt không sửa được chi tiết (BR07)', CASE WHEN ERROR_NUMBER() = 50106 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-
-EXEC dbo.usp_DieuChuyen_XuatHang @DC, @NVKho;
-INSERT INTO #KetQua SELECT N'6 Điều chuyển', N'Bước 1 xuất hàng: trừ kho nguồn, kho đích chưa cộng (BR06)',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP2) = @TonNguon - 3
-          AND ISNULL((SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @KhoKhac AND MaSP = @SP2), 0) = @TonDich
-          AND (SELECT TrangThai FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC) = N'DANG_VAN_CHUYEN' THEN N'DAT' ELSE N'SAI' END, NULL;
-
-UPDATE dbo.ChiTietDieuChuyen SET SoLuongNhan = 2 WHERE MaPhieuDC = @DC;   -- nhận thiếu, chưa ghi lý do
-BEGIN TRY
-    EXEC dbo.usp_DieuChuyen_NhanHang @DC, @NVKhoKhac;
-    INSERT INTO #KetQua VALUES (N'6 Điều chuyển', N'Nhận thiếu bắt buộc ghi lý do (BR06)', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'6 Điều chuyển', N'Nhận thiếu bắt buộc ghi lý do (BR06)', CASE WHEN ERROR_NUMBER() = 50012 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-UPDATE dbo.ChiTietDieuChuyen SET LyDoChenhLech = N'Vỡ 1 khi vận chuyển' WHERE MaPhieuDC = @DC;
-EXEC dbo.usp_DieuChuyen_NhanHang @DC, @NVKhoKhac;
-INSERT INTO #KetQua SELECT N'6 Điều chuyển', N'Bước 2 nhận hàng: kho đích +2, HOAN_TAT, chênh lệch 1',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @KhoKhac AND MaSP = @SP2) = @TonDich + 2
-          AND (SELECT TrangThai FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC) = N'HOAN_TAT'
-          AND (SELECT ChenhLech FROM dbo.ChiTietDieuChuyen WHERE MaPhieuDC = @DC AND MaSP = @SP2) = 1 THEN N'DAT' ELSE N'SAI' END, NULL;
-GO
-
--- ============================================================================ LUỒNG 7: Kiểm kê
-DECLARE @Kho NVARCHAR(10), @NVKho INT, @QLKho INT, @SP1 NVARCHAR(30);
-SELECT @Kho = Kho, @NVKho = NVKho, @QLKho = QLKho, @SP1 = SP1 FROM #C;
-DECLARE @KK INT, @Ton DECIMAL(18,3);
-SELECT @Ton = SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP1;
-
-EXEC dbo.usp_KiemKe_Tao @Kho, @NVKho, @KK OUTPUT;
-INSERT INTO #KetQua SELECT N'7 Kiểm kê', N'Tạo phiếu: chụp đủ tồn sổ của kho',
-    CASE WHEN (SELECT COUNT(*) FROM dbo.ChiTietKiemKe WHERE MaPhieuKK = @KK) = (SELECT COUNT(*) FROM dbo.TonKho WHERE MaKho = @Kho)
-         THEN N'DAT' ELSE N'SAI' END, NULL;
-BEGIN TRY
-    EXEC dbo.usp_KiemKe_GuiDuyet @KK;
-    INSERT INTO #KetQua VALUES (N'7 Kiểm kê', N'Chưa nhập đủ số thực tế thì không gửi duyệt', N'SAI', N'Không báo lỗi');
-END TRY BEGIN CATCH
-    INSERT INTO #KetQua VALUES (N'7 Kiểm kê', N'Chưa nhập đủ số thực tế thì không gửi duyệt', CASE WHEN ERROR_NUMBER() = 50013 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-END CATCH;
-UPDATE dbo.ChiTietKiemKe SET SoLuongThucTe = SoLuongSo WHERE MaPhieuKK = @KK;
-UPDATE dbo.ChiTietKiemKe SET SoLuongThucTe = SoLuongSo - 3 WHERE MaPhieuKK = @KK AND MaSP = @SP1;
-EXEC dbo.usp_KiemKe_GuiDuyet @KK;
-INSERT INTO #KetQua SELECT N'7 Kiểm kê', N'Chờ duyệt: tồn chưa đổi (BR07)',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP1) = @Ton THEN N'DAT' ELSE N'SAI' END, NULL;
-EXEC dbo.usp_KiemKe_Duyet @KK, @QLKho;
-INSERT INTO #KetQua SELECT N'7 Kiểm kê', N'Duyệt: tồn điều chỉnh theo chênh lệch (-3)',
-    CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP1) = @Ton - 3 THEN N'DAT' ELSE N'SAI' END, NULL;
-GO
-
--- ============================================================================ LUỒNG 8: Báo cáo và nhất quán dữ liệu
-INSERT INTO #KetQua SELECT N'8 Báo cáo', N'TonKho khớp số dư cuối của sổ GiaoDichTonKho',
-    CASE WHEN NOT EXISTS (SELECT 1 FROM dbo.vw_KiemTraNhatQuanTon) THEN N'DAT' ELSE N'SAI' END,
-    CONCAT((SELECT COUNT(*) FROM dbo.vw_KiemTraNhatQuanTon), N' dòng lệch');
-INSERT INTO #KetQua SELECT N'8 Báo cáo', N'Mọi hóa đơn đã chốt có TongTien = SUM(ThanhTien) (BR05)',
-    CASE WHEN NOT EXISTS (SELECT 1 FROM dbo.HoaDon h
-                          WHERE h.TongTien <> ISNULL((SELECT SUM(ThanhTien) FROM dbo.ChiTietHoaDon c WHERE c.MaHoaDon = h.MaHoaDon), 0))
-         THEN N'DAT' ELSE N'SAI' END, NULL;
-INSERT INTO #KetQua SELECT N'8 Báo cáo', N'Các view báo cáo đều đọc được',
-    CASE WHEN (SELECT COUNT(*) FROM dbo.vw_DoanhThuNgay) > 0 AND (SELECT COUNT(*) FROM dbo.vw_TongHopChiNhanh) > 0
-          AND (SELECT COUNT(*) FROM dbo.vw_GiaTriTon) > 0 AND (SELECT COUNT(*) FROM dbo.vw_NhapXuatTon_Thang) > 0
-          AND (SELECT COUNT(*) FROM dbo.vw_NguoiDungTaiKhoan) > 0
-          AND (SELECT COUNT(*) FROM dbo.vw_CanhBaoSapHet) >= 0 AND (SELECT COUNT(*) FROM dbo.vw_HangChamLuanChuyen) >= 0
-          AND (SELECT COUNT(*) FROM dbo.vw_PhieuChoDuyet) >= 0 THEN N'DAT' ELSE N'SAI' END, NULL;
-GO
-
--- ============================================================================ LUỒNG 9: Phân quyền (BR09, BR12)
-DECLARE @Kho NVARCHAR(10), @BanHang INT, @QLCN INT;
-SELECT @Kho = Kho, @BanHang = BanHang, @QLCN = QLCN FROM #C;
-
-EXEC dbo.usp_PhienLamViec_Dat @BanHang;
-INSERT INTO #KetQua SELECT N'9 Phân quyền', N'NV bán hàng chỉ thấy tồn kho được phân công (BR09)',
-    CASE WHEN NOT EXISTS (SELECT 1 FROM dbo.vw_TonKho_PhamVi v
-                          WHERE NOT EXISTS (SELECT 1 FROM dbo.PhanCongKho pc WHERE pc.MaNV = @BanHang AND pc.MaKho = v.MaKho))
-          AND EXISTS (SELECT 1 FROM dbo.vw_TonKho_PhamVi) THEN N'DAT' ELSE N'SAI' END, NULL;
-EXEC dbo.usp_PhienLamViec_Dat @QLCN;
-INSERT INTO #KetQua SELECT N'9 Phân quyền', N'QL chi nhánh thấy đủ các kho của chi nhánh mình',
-    CASE WHEN (SELECT COUNT(DISTINCT MaKho) FROM dbo.vw_TonKho_PhamVi)
-            = (SELECT COUNT(*) FROM dbo.Kho k JOIN dbo.NhanVien nv ON nv.MaChiNhanh = k.MaChiNhanh
-               WHERE nv.MaNV = @QLCN AND EXISTS (SELECT 1 FROM dbo.TonKho t WHERE t.MaKho = k.MaKho)) THEN N'DAT' ELSE N'SAI' END, NULL;
-EXEC dbo.usp_PhienLamViec_Dat NULL;
-INSERT INTO #KetQua SELECT N'9 Phân quyền', N'Chưa đặt phiên làm việc thì view phạm vi rỗng',
-    CASE WHEN NOT EXISTS (SELECT 1 FROM dbo.vw_TonKho_PhamVi) THEN N'DAT' ELSE N'SAI' END, NULL;
-
--- dt02_app (ứng dụng): đọc được, gọi thủ tục được, nhưng không ghi thẳng tồn kho / gọi thẳng lõi tồn kho
-IF DATABASE_PRINCIPAL_ID(N'dt02_app') IS NOT NULL
+-- Chạy một câu lệnh với quyền dt02_app và người đăng nhập @Ten. @Ma: tham số OUTPUT dùng được trong @Sql.
+CREATE PROCEDURE #Chay
+    @Ten NVARCHAR(50), @Sql NVARCHAR(MAX),
+    @Ma INT = NULL OUTPUT, @Loi INT = NULL OUTPUT, @Msg NVARCHAR(2048) = NULL OUTPUT
+AS
 BEGIN
+    SELECT @Loi = 0, @Msg = NULL;
     EXECUTE AS USER = N'dt02_app';
     BEGIN TRY
-        UPDATE dbo.TonKho SET SoLuongTon = 0 WHERE MaKho = @Kho;
-        REVERT;
-        INSERT INTO #KetQua VALUES (N'9 Phân quyền', N'dt02_app bị DENY ghi trực tiếp TonKho (BR12)', N'SAI', N'Không báo lỗi');
-    END TRY BEGIN CATCH
-        REVERT;
-        INSERT INTO #KetQua VALUES (N'9 Phân quyền', N'dt02_app bị DENY ghi trực tiếp TonKho (BR12)', CASE WHEN ERROR_NUMBER() = 229 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-    END CATCH;
-
-    EXECUTE AS USER = N'dt02_app';
-    BEGIN TRY
-        EXEC dbo.usp_BienDongTon N'X', @Kho, 1, N'NHAP', NULL, NULL;
-        REVERT;
-        INSERT INTO #KetQua VALUES (N'9 Phân quyền', N'dt02_app không gọi thẳng usp_BienDongTon', N'SAI', N'Không báo lỗi');
-    END TRY BEGIN CATCH
-        REVERT;
-        INSERT INTO #KetQua VALUES (N'9 Phân quyền', N'dt02_app không gọi thẳng usp_BienDongTon', CASE WHEN ERROR_NUMBER() = 229 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-    END CATCH;
-
-    -- Ownership chaining: dt02_app gọi thủ tục nghiệp vụ thì thủ tục vẫn ghi được TonKho
-    DECLARE @PN INT, @NVKho INT, @QLKho INT, @SP1 NVARCHAR(30), @Ton DECIMAL(18,3);
-    SELECT @NVKho = NVKho, @QLKho = QLKho, @SP1 = SP1 FROM #C;
-    SELECT @Ton = SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP1;
-    EXECUTE AS USER = N'dt02_app';
-    BEGIN TRY
-        EXEC dbo.usp_PhieuNhap_Tao @Kho, N'NCC01', @NVKho, @PN OUTPUT;
-        INSERT INTO dbo.ChiTietPhieuNhap (MaPhieuNhap, MaSP, SoLuong, DonGiaNhap) VALUES (@PN, @SP1, 4, 10000);
-        EXEC dbo.usp_PhieuNhap_GuiDuyet @PN;
-        EXEC dbo.usp_PhieuNhap_Duyet @PN, @QLKho;
-        REVERT;
-        INSERT INTO #KetQua SELECT N'9 Phân quyền', N'dt02_app làm nghiệp vụ nhập kho qua thủ tục được (ownership chaining)',
-            CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = @Kho AND MaSP = @SP1) = @Ton + 4 THEN N'DAT' ELSE N'SAI' END, NULL;
-    END TRY BEGIN CATCH
-        REVERT;
-        INSERT INTO #KetQua VALUES (N'9 Phân quyền', N'dt02_app làm nghiệp vụ nhập kho qua thủ tục được (ownership chaining)', N'SAI', ERROR_MESSAGE());
-    END CATCH;
-END
-ELSE
-    INSERT INTO #KetQua VALUES (N'9 Phân quyền', N'Có user dt02_app', N'SAI', N'Chưa chạy database/security/roles_permissions.sql');
-
-IF DATABASE_PRINCIPAL_ID(N'u_banhang') IS NOT NULL
-BEGIN
-    EXECUTE AS USER = N'u_banhang';
-    BEGIN TRY
-        DECLARE @x INT = (SELECT TOP (1) 1 FROM dbo.NhatKyKiemToan);
-        REVERT;
-        INSERT INTO #KetQua VALUES (N'9 Phân quyền', N'Role NV bán hàng không đọc nhật ký kiểm toán', N'SAI', N'Không báo lỗi');
-    END TRY BEGIN CATCH
-        REVERT;
-        INSERT INTO #KetQua VALUES (N'9 Phân quyền', N'Role NV bán hàng không đọc nhật ký kiểm toán', CASE WHEN ERROR_NUMBER() = 229 THEN N'DAT' ELSE N'SAI' END, ERROR_MESSAGE());
-    END CATCH;
+        EXEC dbo.usp_PhienLamViec_Dat @Ten;
+        EXEC sys.sp_executesql @Sql, N'@Ma INT OUTPUT', @Ma OUTPUT;
+    END TRY
+    BEGIN CATCH
+        SELECT @Loi = ERROR_NUMBER(), @Msg = ERROR_MESSAGE();
+        IF @@TRANCOUNT > 0 ROLLBACK;
+    END CATCH
+    REVERT;
 END;
-EXEC sys.sp_set_session_context @key = N'MaNV', @value = NULL;
+GO
+CREATE PROCEDURE #Ghi @Luong NVARCHAR(20), @KiemTra NVARCHAR(200), @Dat BIT, @ChiTiet NVARCHAR(400) = NULL
+AS
+    INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+    VALUES (@Luong, @KiemTra, CASE WHEN @Dat = 1 THEN N'DAT' ELSE N'SAI' END, @ChiTiet);
+GO
+-- Kỳ vọng thao tác BỊ CHẶN với đúng mã lỗi
+CREATE PROCEDURE #KyVongLoi @Luong NVARCHAR(20), @KiemTra NVARCHAR(200), @Ten NVARCHAR(50), @Sql NVARCHAR(MAX), @LoiMongDoi INT
+AS
+BEGIN
+    DECLARE @Loi INT, @Msg NVARCHAR(2048);
+    EXEC #Chay @Ten, @Sql, NULL, @Loi OUTPUT, @Msg OUTPUT;
+    DECLARE @Dat BIT = CASE WHEN @Loi = @LoiMongDoi THEN 1 ELSE 0 END;
+    DECLARE @CT NVARCHAR(400) = LEFT(CONCAT(@Ten, N' -> lỗi ', @Loi, N' (cần ', @LoiMongDoi, N') ', @Msg), 400);
+    EXEC #Ghi @Luong, @KiemTra, @Dat, @CT;
+END;
+GO
+-- Kỳ vọng thao tác THÀNH CÔNG
+CREATE PROCEDURE #KyVongOK @Luong NVARCHAR(20), @KiemTra NVARCHAR(200), @Ten NVARCHAR(50), @Sql NVARCHAR(MAX), @Ma INT = NULL OUTPUT
+AS
+BEGIN
+    DECLARE @Loi INT, @Msg NVARCHAR(2048);
+    EXEC #Chay @Ten, @Sql, @Ma OUTPUT, @Loi OUTPUT, @Msg OUTPUT;
+    DECLARE @Dat BIT = CASE WHEN @Loi = 0 THEN 1 ELSE 0 END;
+    DECLARE @CT NVARCHAR(400) = LEFT(CONCAT(@Ten, N' -> ', CASE WHEN @Loi = 0 THEN N'thành công' ELSE CONCAT(N'lỗi ', @Loi, N' ', @Msg) END), 400);
+    EXEC #Ghi @Luong, @KiemTra, @Dat, @CT;
+END;
 GO
 
--- ============================================================================ TỔNG HỢP
+DECLARE @Ma INT, @Loi INT, @Sql NVARCHAR(MAX), @Cau NVARCHAR(MAX), @n INT, @n2 INT, @s NVARCHAR(400),
+        @d1 DECIMAL(18,3), @d2 DECIMAL(18,3), @d3 DECIMAL(18,3), @t DATETIME2(3) = SYSDATETIME();
+DECLARE @PN INT, @PX INT, @PX2 INT, @DC INT, @DC2 INT, @DC3 INT, @KK INT, @HD INT, @YC INT, @YC2 INT;
+
+-- MaNV lấy theo tên đăng nhập của seed (không gán cứng IDENTITY)
+DECLARE @QLCN1 INT  = (SELECT MaNV FROM dbo.TaiKhoan WHERE TenDangNhap = N'cn01.ql'),
+        @QLK1 INT   = (SELECT MaNV FROM dbo.TaiKhoan WHERE TenDangNhap = N'kho01.ql'),
+        @NVK1 INT   = (SELECT MaNV FROM dbo.TaiKhoan WHERE TenDangNhap = N'kho01.nv'),
+        @BH1 INT    = (SELECT MaNV FROM dbo.TaiKhoan WHERE TenDangNhap = N'bh01.nv'),
+        @QLK2 INT   = (SELECT MaNV FROM dbo.TaiKhoan WHERE TenDangNhap = N'kho02.ql'),
+        @KhachLe INT = (SELECT MIN(MaKH) FROM dbo.KhachHang WHERE HoTen = N'Khách lẻ');
+-- Giữ lại để trả về như cũ ở cuối file
+DECLARE @HashCu NVARCHAR(255) = (SELECT MatKhauBam FROM dbo.TaiKhoan WHERE TenDangNhap = N'kho01.nv'),
+        @GiaCu DECIMAL(18,2) = (SELECT GiaBan FROM dbo.GiaBan WHERE MaSP = N'SP006');
+
+-- ============================================================ 0. Dữ liệu seed của nhóm
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'0-Seed', N'Có đủ 9 tài khoản seed dùng trong test',
+       CASE WHEN CASE WHEN (SELECT COUNT(*) FROM dbo.TaiKhoan WHERE TenDangNhap IN (N'admin', N'cn01.ql', N'cn02.ql', N'kho01.ql',
+               N'kho01.nv', N'bh01.nv', N'kho02.ql', N'kho02.nv', N'bh02.nv') AND TrangThai = 1) = 9 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.Kho k WHERE (SELECT COUNT(*) FROM dbo.PhanCongKho pc
+          WHERE pc.MaKho = k.MaKho AND pc.LoaiPhanCong = N'QUAN_LY') <> 1);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'0-Seed', N'Mỗi kho có đúng 1 quản lý kho',
+       CASE WHEN CASE WHEN @n = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.vw_KiemTraNhatQuanTon);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'0-Seed', N'TonKho khớp số dư cuối trong GiaoDichTonKho (trước test)',
+       CASE WHEN CASE WHEN @n = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N' dòng lệch') AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.PhieuDieuChuyen p
+          WHERE p.TrangThai = N'HOAN_TAT' AND (dbo.fn_LaQuanLyKho(p.NguoiDuyet, p.MaKhoXuat) = 0
+                                                OR dbo.fn_LaQuanLyKho(p.NguoiXacNhan, p.MaKhoNhan) = 0));
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'0-Seed', N'Điều chuyển HOAN_TAT: NguoiDuyet là QL kho xuất, NguoiXacNhan là QL kho nhận',
+       CASE WHEN CASE WHEN @n = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N' phiếu sai') AS NVARCHAR(400));
+
+-- ============================================================ 1. Xác thực, phiên làm việc, quyền tối thiểu
+EXEC #KyVongLoi N'1-XacThuc', N'Chưa gắn phiên -> thủ tục từ chối (50030)', NULL,
+     N'EXEC dbo.usp_PhieuNhap_Tao N''KHO01'', N''NCC01'', @Ma OUTPUT;', 50030;
+EXEC #KyVongLoi N'1-XacThuc', N'Tên đăng nhập không tồn tại -> 50020', N'khong.ton.tai', N'SELECT 1;', 50020;
+EXEC #KyVongOK  N'1-XacThuc', N'Admin khóa tài khoản kho01.nv', N'admin',
+     N'UPDATE dbo.TaiKhoan SET TrangThai = 0 WHERE TenDangNhap = N''kho01.nv'';';
+EXEC #KyVongLoi N'1-XacThuc', N'Tài khoản bị khóa không gắn phiên được (50020)', N'kho01.nv', N'SELECT 1;', 50020;
+EXEC #KyVongOK  N'1-XacThuc', N'Admin mở khóa lại kho01.nv', N'admin',
+     N'UPDATE dbo.TaiKhoan SET TrangThai = 1 WHERE TenDangNhap = N''kho01.nv'';';
+SET @n = (SELECT COUNT(*) FROM dbo.NhatKyKiemToan WHERE TenBang = N'dbo.TaiKhoan' AND KhoaBanGhi = N'TenDangNhap=kho01.nv'
+          AND NguoiThucHien = N'admin' AND ThoiGian >= @t);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'1-XacThuc', N'Nhật ký ghi admin khóa + mở khóa (2 dòng)',
+       CASE WHEN CASE WHEN @n = 2 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+EXEC #KyVongLoi N'1-XacThuc', N'NV kho không khóa được tài khoản người khác (50132)', N'kho01.nv',
+     N'UPDATE dbo.TaiKhoan SET TrangThai = 0 WHERE TenDangNhap = N''bh01.nv'';', 50132;
+EXEC #KyVongOK  N'1-XacThuc', N'Tự đổi mật khẩu của chính mình (usp_TaiKhoan_DoiMatKhau)', N'kho01.nv',
+     N'EXEC dbo.usp_TaiKhoan_DoiMatKhau N''$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234'';';
+SET @n = (SELECT COUNT(*) FROM dbo.NhatKyKiemToan WHERE TenBang = N'dbo.TaiKhoan' AND KhoaBanGhi = N'TenDangNhap=kho01.nv'
+          AND NguoiThucHien = N'kho01.nv' AND GiaTriMoi LIKE N'%DoiMatKhau%' AND GiaTriMoi NOT LIKE N'%$2a$%' AND ThoiGian >= @t);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'1-XacThuc', N'Nhật ký đổi mật khẩu đúng người, không chứa chuỗi băm',
+       CASE WHEN CASE WHEN @n = 1 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+EXEC #Chay N'admin', N'SELECT @Ma = COUNT(*) FROM dbo.vw_NguoiDungTaiKhoan;', @n OUTPUT;
+EXEC #Chay N'cn01.ql', N'SELECT @Ma = COUNT(*) FROM dbo.vw_NguoiDungTaiKhoan;', @n2 OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'1-XacThuc', N'Danh sách tài khoản: admin thấy đủ 13, QL chi nhánh thấy 0',
+       CASE WHEN CASE WHEN @n = 13 AND @n2 = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N' / ', @n2) AS NVARCHAR(400));
+EXEC #KyVongLoi N'1-Quyen', N'dt02_app không SELECT thẳng bảng HoaDon (229)', N'admin',
+     N'SELECT @Ma = COUNT(*) FROM dbo.HoaDon;', 229;
+EXEC #KyVongLoi N'1-Quyen', N'dt02_app không đọc cột MatKhauBam (230)', N'admin',
+     N'SELECT @Ma = COUNT(MatKhauBam) FROM dbo.TaiKhoan;', 230;
+EXEC #KyVongLoi N'1-Quyen', N'dt02_app không ghi thẳng TonKho (229)', N'admin',
+     N'UPDATE dbo.TonKho SET SoLuongTon = SoLuongTon WHERE 1 = 0;', 229;
+EXEC #KyVongLoi N'1-Quyen', N'dt02_app không gọi lõi usp_BienDongTon (229)', N'admin',
+     N'EXEC dbo.usp_BienDongTon N''SP001'', N''KHO01'', 1, N''NHAP'', N''X'', 1;', 229;
+EXEC #KyVongOK  N'1-Quyen', N'Đăng nhập bước 1: usp_DangNhap_LayThongTin trả đúng 1 dòng', NULL,
+     N'DECLARE @k TABLE (a INT, b NVARCHAR(50), c NVARCHAR(255), d INT, e NVARCHAR(150), f NVARCHAR(30), g NVARCHAR(100), h NVARCHAR(10));
+       INSERT @k EXEC dbo.usp_DangNhap_LayThongTin N''kho01.ql''; SELECT @Ma = COUNT(*) FROM @k;
+       IF @Ma <> 1 THROW 59000, N''Không trả 1 dòng'', 1;';
+EXEC #KyVongLoi N'1-Quyen', N'NV kho không sửa được sản phẩm (50130)', N'kho01.nv',
+     N'UPDATE dbo.SanPham SET TenSP = TenSP WHERE MaSP = N''SP001'';', 50130;
+EXEC #KyVongOK  N'1-Quyen', N'Quản trị viên sửa được sản phẩm', N'admin',
+     N'UPDATE dbo.SanPham SET TenSP = TenSP WHERE MaSP = N''SP001'';';
+EXEC #KyVongLoi N'1-Quyen', N'QL chi nhánh không tự sửa phân công kho (50130)', N'cn01.ql',
+     N'UPDATE dbo.PhanCongKho SET LoaiPhanCong = LoaiPhanCong WHERE MaKho = N''KHO01'';', 50130;
+EXEC #KyVongLoi N'1-Quyen', N'NV kho không thêm khách hàng (50131)', N'kho01.nv',
+     N'INSERT INTO dbo.KhachHang (HoTen) VALUES (N''KH test NV kho'');', 50131;
+EXEC #KyVongOK  N'1-Quyen', N'NV bán hàng thêm được khách hàng', N'bh01.nv',
+     N'INSERT INTO dbo.KhachHang (HoTen) VALUES (N''KH test bán hàng'');';
+
+-- Phạm vi xem (fn_KhoDuocXem)
+EXEC #Chay N'kho01.nv', N'SELECT @Ma = COUNT(DISTINCT MaKho) FROM dbo.vw_TonKhoChiTiet WHERE MaKho IN (N''KHO01'', N''KHO02'');', @n OUTPUT;
+EXEC #Chay N'kho01.nv', N'SELECT @Ma = COUNT(DISTINCT MaKho) FROM dbo.vw_TonKhoChiTiet;', @n2 OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'1-PhamVi', N'NV kho chỉ thấy 2 kho được phân công (KHO01, KHO02)',
+       CASE WHEN CASE WHEN @n = 2 AND @n2 = 2 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N'/', @n2) AS NVARCHAR(400));
+EXEC #Chay N'kho02.ql', N'SELECT @Ma = COUNT(*) FROM dbo.vw_TonKhoChiTiet WHERE MaKho NOT IN (N''KHO03'', N''KHO04'');', @n OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'1-PhamVi', N'QL kho CN02 không thấy tồn kho của kho khác',
+       CASE WHEN CASE WHEN @n = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+EXEC #Chay N'cn01.ql', N'SELECT @Ma = COUNT(DISTINCT MaKho) FROM dbo.vw_TonKhoChiTiet;', @n OUTPUT;
+EXEC #Chay N'admin', N'SELECT @Ma = COUNT(DISTINCT MaKho) FROM dbo.vw_TonKhoChiTiet;', @n2 OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'1-PhamVi', N'QL chi nhánh thấy 2 kho của CN01; Quản trị viên thấy 6 kho',
+       CASE WHEN CASE WHEN @n = 2 AND @n2 = 6 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N' / ', @n2) AS NVARCHAR(400));
+EXEC #Chay N'admin', N'SELECT @Ma = COUNT(*) FROM dbo.vw_PhieuChoDuyet;', @n OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'1-PhamVi', N'Quản trị viên không có việc duyệt chứng từ kho (vw_PhieuChoDuyet = 0)',
+       CASE WHEN CASE WHEN @n = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+
+-- ============================================================ 2. Phiếu nhập: chỉ QL kho của kho duyệt
+EXEC #KyVongLoi N'2-PhieuNhap', N'NV bán hàng (dù được phân công KHO01) không lập phiếu nhập', N'bh01.nv',
+     N'EXEC dbo.usp_PhieuNhap_Tao N''KHO01'', N''NCC01'', @Ma OUTPUT;', 50009;
+EXEC #KyVongLoi N'2-PhieuNhap', N'NV kho CN02 không lập phiếu nhập cho KHO01', N'kho02.nv',
+     N'EXEC dbo.usp_PhieuNhap_Tao N''KHO01'', N''NCC01'', @Ma OUTPUT;', 50009;
+EXEC #KyVongOK  N'2-PhieuNhap', N'NV kho KHO01 lập phiếu nhập', N'kho01.nv',
+     N'EXEC dbo.usp_PhieuNhap_Tao N''KHO01'', N''NCC01'', @Ma OUTPUT;', @PN OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'2-PhieuNhap', N'NguoiLap = kho01.nv lấy từ phiên (không do giao diện truyền)',
+       CASE WHEN CASE WHEN (SELECT NguoiLap FROM dbo.PhieuNhap WHERE MaPhieuNhap = @PN) = @NVK1 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @Sql = REPLACE(N'EXEC dbo.usp_ChungTu_LuuChiTiet N''PN'', {PN}, N''[{"MaSP":"SP001","SoLuong":10,"DonGiaNhap":100000},{"MaSP":"SP002","SoLuong":5,"DonGiaNhap":200000}]'';', N'{PN}', @PN);
+EXEC #KyVongLoi N'2-PhieuNhap', N'Người khác (QL kho) không sửa chi tiết phiếu nháp của người lập', N'kho01.ql', @Sql, 50006;
+EXEC #KyVongOK  N'2-PhieuNhap', N'Người lập ghi 2 dòng chi tiết bằng JSON', N'kho01.nv', @Sql;
+SET @Cau = REPLACE(N'EXEC dbo.usp_ChungTu_LuuChiTiet N''PN'', {PN}, N''[{"MaSP":"KHONG_CO","SoLuong":1,"DonGiaNhap":1}]'';', N'{PN}', @PN);
+EXEC #KyVongLoi N'2-PhieuNhap', N'Sản phẩm không tồn tại bị từ chối (50032)', N'kho01.nv', @Cau, 50032;
+SET @Cau = REPLACE(N'EXEC dbo.usp_PhieuNhap_GuiDuyet {PN};', N'{PN}', @PN);
+EXEC #KyVongOK N'2-PhieuNhap', N'Người lập gửi duyệt', N'kho01.nv', @Cau;
+SET @Sql = REPLACE(N'SELECT @Ma = COUNT(*) FROM dbo.vw_PhieuChoDuyet WHERE LoaiPhieu = N''PN'' AND MaPhieu = {PN};', N'{PN}', @PN);
+EXEC #Chay N'kho01.ql', @Sql, @n OUTPUT;
+EXEC #Chay N'cn01.ql', @Sql, @n2 OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'2-PhieuNhap', N'vw_PhieuChoDuyet: QL kho KHO01 thấy phiếu, QL chi nhánh không thấy',
+       CASE WHEN CASE WHEN @n = 1 AND @n2 = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N'/', @n2) AS NVARCHAR(400));
+SET @d1 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP001');
+SET @Sql = REPLACE(N'EXEC dbo.usp_PhieuNhap_Duyet {PN}, 1;', N'{PN}', @PN);
+EXEC #KyVongLoi N'2-PhieuNhap', N'QL chi nhánh KHÔNG duyệt thay QL kho (50005)', N'cn01.ql', @Sql, 50005;
+EXEC #KyVongLoi N'2-PhieuNhap', N'Quản trị viên không duyệt phiếu kho (50005)', N'admin', @Sql, 50005;
+EXEC #KyVongLoi N'2-PhieuNhap', N'QL kho của chi nhánh khác không duyệt (50005)', N'kho02.ql', @Sql, 50005;
+EXEC #KyVongOK  N'2-PhieuNhap', N'QL kho KHO01 duyệt', N'kho01.ql', @Sql;
+SET @d2 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP001');
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'2-PhieuNhap', N'Tồn SP001 tại KHO01 tăng đúng 10',
+       CASE WHEN CASE WHEN @d2 - @d1 = 10 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@d1, N' -> ', @d2) AS NVARCHAR(400));
+SET @s = (SELECT SoChungTu FROM dbo.PhieuNhap WHERE MaPhieuNhap = @PN);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'2-PhieuNhap', N'PhieuNhap.NguoiDuyet = kho01.ql, HOAN_TAT',
+       CASE WHEN CASE WHEN EXISTS (SELECT 1 FROM dbo.PhieuNhap WHERE MaPhieuNhap = @PN AND NguoiDuyet = @QLK1 AND TrangThai = N'HOAN_TAT') THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.GiaoDichTonKho WHERE MaChungTu = @s AND LoaiGiaoDich = N'NHAP' AND NguoiThucHien = @QLK1);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'2-PhieuNhap', N'Sổ tồn kho có 2 dòng NHAP do kho01.ql thực hiện',
+       CASE WHEN CASE WHEN @n = 2 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.NhatKyKiemToan WHERE KhoaBanGhi = N'SoChungTu=' + @s AND HanhDong = N'DUYET' AND NguoiThucHien = N'kho01.ql');
+SET @n2 = (SELECT COUNT(*) FROM dbo.NhatKyKiemToan WHERE KhoaBanGhi = N'SoChungTu=' + @s AND HanhDong = N'UPDATE' AND NguoiThucHien = N'kho01.nv');
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'2-PhieuNhap', N'Nhật ký: gửi duyệt ghi kho01.nv, duyệt ghi kho01.ql',
+       CASE WHEN CASE WHEN @n = 1 AND @n2 = 1 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n2, N'/', @n) AS NVARCHAR(400));
+EXEC #KyVongLoi N'2-PhieuNhap', N'Duyệt lần hai bị chặn (50003)', N'kho01.ql', @Sql, 50003;
+SET @Cau = REPLACE(N'EXEC dbo.usp_ChungTu_LuuChiTiet N''PN'', {PN}, N''[{"MaSP":"SP001","SoLuong":99,"DonGiaNhap":1}]'';', N'{PN}', @PN);
+EXEC #KyVongLoi N'2-PhieuNhap', N'Sửa chi tiết phiếu đã duyệt bị chặn (50003)', N'kho01.nv', @Cau, 50003;
+
+-- ============================================================ 3. Phiếu xuất: BR01 không âm kho, BR13
+EXEC #KyVongLoi N'3-PhieuXuat', N'HUY_HONG không được ghi MaNCC (50011)', N'kho01.nv',
+     N'EXEC dbo.usp_PhieuXuat_Tao N''KHO01'', N''HUY_HONG'', N''NCC01'', @Ma OUTPUT;', 50011;
+SET @d1 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP003');
+EXEC #KyVongOK  N'3-PhieuXuat', N'Lập phiếu xuất hao hụt vượt tồn', N'kho01.nv',
+     N'EXEC dbo.usp_PhieuXuat_Tao N''KHO01'', N''HAO_HUT'', NULL, @Ma OUTPUT;', @PX OUTPUT;
+SET @Sql = CONCAT(N'EXEC dbo.usp_ChungTu_LuuChiTiet N''PX'', ', @PX, N', N''[{"MaSP":"SP003","SoLuong":', CAST(@d1 + 1 AS NVARCHAR(30)),
+                  N'}]''; EXEC dbo.usp_PhieuXuat_GuiDuyet ', @PX, N';');
+EXEC #KyVongOK  N'3-PhieuXuat', N'Ghi chi tiết + gửi duyệt', N'kho01.nv', @Sql;
+SET @Cau = CONCAT(N'EXEC dbo.usp_PhieuXuat_Duyet ', @PX, N', 1;');
+EXEC #KyVongLoi N'3-PhieuXuat', N'Duyệt xuất vượt tồn bị chặn BR01 (50001)', N'kho01.ql', @Cau, 50001;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'3-PhieuXuat', N'Sau lỗi BR01: tồn SP003 không đổi, phiếu vẫn CHO_DUYET',
+       CASE WHEN CASE WHEN (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP003') = @d1
+           AND (SELECT TrangThai FROM dbo.PhieuXuat WHERE MaPhieuXuat = @PX) = N'CHO_DUYET' THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @Cau = CONCAT(N'EXEC dbo.usp_PhieuXuat_Duyet ', @PX, N', 0;');
+EXEC #KyVongOK N'3-PhieuXuat', N'QL kho từ chối phiếu', N'kho01.ql', @Cau;
+SET @s = (SELECT SoChungTu FROM dbo.PhieuXuat WHERE MaPhieuXuat = @PX);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'3-PhieuXuat', N'Nhật ký TU_CHOI ghi kho01.ql',
+       CASE WHEN CASE WHEN EXISTS (SELECT 1 FROM dbo.NhatKyKiemToan WHERE KhoaBanGhi = N'SoChungTu=' + @s AND HanhDong = N'TU_CHOI' AND NguoiThucHien = N'kho01.ql') THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @d1 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP004');
+EXEC #KyVongOK  N'3-PhieuXuat', N'Phiếu xuất hủy hỏng 1 cái SP004: lập, ghi, gửi', N'kho01.nv',
+     N'EXEC dbo.usp_PhieuXuat_Tao N''KHO01'', N''HUY_HONG'', NULL, @Ma OUTPUT;
+       DECLARE @j NVARCHAR(100) = N''[{"MaSP":"SP004","SoLuong":1}]'';
+       EXEC dbo.usp_ChungTu_LuuChiTiet N''PX'', @Ma, @j; EXEC dbo.usp_PhieuXuat_GuiDuyet @Ma;', @PX2 OUTPUT;
+SET @Cau = CONCAT(N'EXEC dbo.usp_PhieuXuat_Duyet ', @PX2, N', 1;');
+EXEC #KyVongOK N'3-PhieuXuat', N'QL kho duyệt phiếu xuất', N'kho01.ql', @Cau;
+SET @d2 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP004');
+SET @s = (SELECT SoChungTu FROM dbo.PhieuXuat WHERE MaPhieuXuat = @PX2);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'3-PhieuXuat', N'Tồn SP004 giảm đúng 1, sổ ghi XUAT_KHAC -1',
+       CASE WHEN CASE WHEN @d1 - @d2 = 1 AND EXISTS (SELECT 1 FROM dbo.GiaoDichTonKho WHERE MaChungTu = @s AND LoaiGiaoDich = N'XUAT_KHAC' AND SoLuongThayDoi = -1)
+          THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@d1, N' -> ', @d2) AS NVARCHAR(400));
+EXEC #KyVongLoi N'3-PhieuXuat', N'BR13: QL kho tự lập rồi tự duyệt bị chặn (50004)', N'kho01.ql',
+     N'DECLARE @p INT; EXEC dbo.usp_PhieuXuat_Tao N''KHO01'', N''HAO_HUT'', NULL, @p OUTPUT;
+       DECLARE @j NVARCHAR(100) = N''[{"MaSP":"SP004","SoLuong":1}]'';
+       EXEC dbo.usp_ChungTu_LuuChiTiet N''PX'', @p, @j; EXEC dbo.usp_PhieuXuat_GuiDuyet @p;
+       EXEC dbo.usp_PhieuXuat_Duyet @p, 1;', 50004;
+
+-- ============================================================ 4. Điều chuyển khác chi nhánh KHO01 (CN01) -> KHO03 (CN02)
+EXEC #KyVongLoi N'4-DieuChuyen', N'NV kho của kho nhận không lập phiếu từ kho xuất (50009)', N'kho02.nv',
+     N'EXEC dbo.usp_DieuChuyen_Tao N''KHO01'', N''KHO03'', @Ma OUTPUT;', 50009;
+EXEC #KyVongOK  N'4-DieuChuyen', N'NV kho KHO01 lập phiếu, ghi SP005 x 4, gửi duyệt', N'kho01.nv',
+     N'EXEC dbo.usp_DieuChuyen_Tao N''KHO01'', N''KHO03'', @Ma OUTPUT;
+       DECLARE @j NVARCHAR(100) = N''[{"MaSP":"SP005","SoLuong":4}]'';
+       EXEC dbo.usp_ChungTu_LuuChiTiet N''DC'', @Ma, @j; EXEC dbo.usp_DieuChuyen_GuiDuyet @Ma;', @DC OUTPUT;
+SET @Sql = CONCAT(N'SELECT @Ma = COUNT(*) FROM dbo.vw_PhieuChoDuyet WHERE LoaiPhieu = N''DC'' AND MaPhieu = ', @DC, N' AND ViecCanLam = N''DUYET'';');
+EXEC #Chay N'kho01.ql', @Sql, @n OUTPUT;
+EXEC #Chay N'kho02.ql', @Sql, @n2 OUTPUT;
+EXEC #Chay N'cn01.ql', @Sql, @Ma OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'4-DieuChuyen', N'Chờ duyệt: chỉ QL kho XUẤT thấy (QL kho nhận, QL chi nhánh không thấy)',
+       CASE WHEN CASE WHEN @n = 1 AND @n2 = 0 AND @Ma = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N'/', @n2, N'/', @Ma) AS NVARCHAR(400));
+SET @Sql = CONCAT(N'EXEC dbo.usp_DieuChuyen_Duyet ', @DC, N', 1;');
+EXEC #KyVongLoi N'4-DieuChuyen', N'QL chi nhánh kho xuất KHÔNG duyệt thay (50005)', N'cn01.ql', @Sql, 50005;
+EXEC #KyVongLoi N'4-DieuChuyen', N'QL chi nhánh kho nhận không duyệt (50005)', N'cn02.ql', @Sql, 50005;
+EXEC #KyVongLoi N'4-DieuChuyen', N'QL kho NHẬN không duyệt (50005)', N'kho02.ql', @Sql, 50005;
+EXEC #KyVongOK  N'4-DieuChuyen', N'QL kho XUẤT duyệt', N'kho01.ql', @Sql;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'4-DieuChuyen', N'Trạng thái DA_DUYET, NguoiDuyet = kho01.ql',
+       CASE WHEN CASE WHEN EXISTS (SELECT 1 FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC AND TrangThai = N'DA_DUYET' AND NguoiDuyet = @QLK1) THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @d1 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP005');
+SET @d3 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO03' AND MaSP = N'SP005');
+SET @Sql = CONCAT(N'EXEC dbo.usp_DieuChuyen_XuatHang ', @DC, N';');
+EXEC #KyVongLoi N'4-DieuChuyen', N'NV kho của kho nhận không xuất hàng (50009)', N'kho02.nv', @Sql, 50009;
+EXEC #KyVongLoi N'4-DieuChuyen', N'NV bán hàng của kho xuất không xuất hàng (50009)', N'bh01.nv', @Sql, 50009;
+EXEC #KyVongOK  N'4-DieuChuyen', N'NV kho của kho xuất xuất hàng', N'kho01.nv', @Sql;
+SET @d2 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP005');
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'4-DieuChuyen', N'Kho xuất giảm đúng 4, phiếu DANG_VAN_CHUYEN',
+       CASE WHEN CASE WHEN @d1 - @d2 = 4 AND (SELECT TrangThai FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC) = N'DANG_VAN_CHUYEN' THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@d1, N' -> ', @d2) AS NVARCHAR(400));
+SET @Sql = CONCAT(N'SELECT @Ma = COUNT(*) FROM dbo.vw_PhieuChoDuyet WHERE MaPhieu = ', @DC, N' AND ViecCanLam = N''XAC_NHAN_NHAN'';');
+EXEC #Chay N'kho02.ql', @Sql, @n OUTPUT;
+EXEC #Chay N'kho01.ql', @Sql, @n2 OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'4-DieuChuyen', N'Chờ nhận: chỉ QL kho NHẬN thấy việc XAC_NHAN_NHAN',
+       CASE WHEN CASE WHEN @n = 1 AND @n2 = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N'/', @n2) AS NVARCHAR(400));
+SET @Sql = CONCAT(N'EXEC dbo.usp_DieuChuyen_NhanHang ', @DC, N';');
+EXEC #KyVongLoi N'4-DieuChuyen', N'NV kho của kho nhận không xác nhận nhận (50005)', N'kho02.nv', @Sql, 50005;
+EXEC #KyVongLoi N'4-DieuChuyen', N'QL kho xuất không xác nhận nhận thay (50005)', N'kho01.ql', @Sql, 50005;
+EXEC #KyVongLoi N'4-DieuChuyen', N'QL chi nhánh kho nhận không xác nhận thay (50005)', N'cn02.ql', @Sql, 50005;
+SET @Cau = CONCAT(N'EXEC dbo.usp_DieuChuyen_NhanHang ', @DC, N', N''[{"MaSP":"SP005","SoLuongNhan":3}]'';');
+EXEC #KyVongLoi N'4-DieuChuyen', N'Nhận thiếu không ghi lý do bị chặn (50012)', N'kho02.ql', @Cau, 50012;
+SET @Cau = CONCAT(N'EXEC dbo.usp_DieuChuyen_NhanHang ', @DC, N', N''[{"MaSP":"SP005","SoLuongNhan":2,"LyDoChenhLech":"Lần 1"},{"MaSP":"SP005","SoLuongNhan":2,"LyDoChenhLech":"Lần 2"}]'';');
+EXEC #KyVongLoi N'4-DieuChuyen', N'Nhận hàng trùng MaSP trong JSON bị chặn (50031)', N'kho02.ql', @Cau, 50031;
+SET @Cau = CONCAT(N'EXEC dbo.usp_DieuChuyen_NhanHang ', @DC, N', N''[{"MaSP":"SP005","SoLuongNhan":5}]'';');
+EXEC #KyVongLoi N'4-DieuChuyen', N'Số lượng nhận vượt số lượng xuất bị chặn (50025)', N'kho02.ql', @Cau, 50025;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'4-DieuChuyen', N'Sau lỗi 50012: kho nhận chưa cộng, phiếu vẫn DANG_VAN_CHUYEN',
+       CASE WHEN CASE WHEN ISNULL((SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO03' AND MaSP = N'SP005'), 0) = ISNULL(@d3, 0)
+           AND (SELECT TrangThai FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC) = N'DANG_VAN_CHUYEN' THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @Cau = CONCAT(N'EXEC dbo.usp_DieuChuyen_NhanHang ', @DC, N', N''[{"MaSP":"SP005","SoLuongNhan":3,"LyDoChenhLech":"Vỡ 1 cái"}]'';');
+EXEC #KyVongOK N'4-DieuChuyen', N'QL kho NHẬN xác nhận nhận 3/4 có lý do', N'kho02.ql', @Cau;
+SET @d2 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO03' AND MaSP = N'SP005');
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'4-DieuChuyen', N'Kho nhận tăng đúng 3; HOAN_TAT; NguoiXacNhan = kho02.ql',
+       CASE WHEN CASE WHEN @d2 - ISNULL(@d3, 0) = 3
+           AND EXISTS (SELECT 1 FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC AND TrangThai = N'HOAN_TAT' AND NguoiXacNhan = @QLK2) THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@d3, N' -> ', @d2) AS NVARCHAR(400));
+SET @s = (SELECT SoChungTu FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'4-DieuChuyen', N'Sổ tồn ở cả hai kho: RA -4 tại KHO01 (kho01.nv), VÀO +3 tại KHO03 (kho02.ql)',
+       CASE WHEN CASE WHEN EXISTS (SELECT 1 FROM dbo.GiaoDichTonKho WHERE MaChungTu = @s AND MaKho = N'KHO01' AND LoaiGiaoDich = N'DIEU_CHUYEN_RA' AND SoLuongThayDoi = -4 AND NguoiThucHien = @NVK1)
+           AND EXISTS (SELECT 1 FROM dbo.GiaoDichTonKho WHERE MaChungTu = @s AND MaKho = N'KHO03' AND LoaiGiaoDich = N'DIEU_CHUYEN_VAO' AND SoLuongThayDoi = 3 AND NguoiThucHien = @QLK2)
+          THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.NhatKyKiemToan WHERE KhoaBanGhi = N'SoChungTu=' + @s
+          AND (   (HanhDong = N'UPDATE' AND NguoiThucHien = N'kho01.nv' AND GiaTriMoi LIKE N'{"TrangThai":"CHO_DUYET"%')
+               OR (HanhDong = N'DUYET'  AND NguoiThucHien = N'kho01.ql' AND GiaTriMoi LIKE N'{"TrangThai":"DA_DUYET"%')
+               OR (HanhDong = N'UPDATE' AND NguoiThucHien = N'kho01.nv' AND GiaTriMoi LIKE N'{"TrangThai":"DANG_VAN_CHUYEN"%')
+               OR (HanhDong = N'DUYET'  AND NguoiThucHien = N'kho02.ql' AND GiaTriMoi LIKE N'{"TrangThai":"HOAN_TAT"%')));
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'4-DieuChuyen', N'Nhật ký 4 bước đúng người: gửi, duyệt (QL xuất), xuất, nhận (QL nhận)',
+       CASE WHEN CASE WHEN @n = 4 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+
+-- ============================================================ 5. Điều chuyển cùng chi nhánh KHO01 -> KHO02, hủy chứng từ
+EXEC #KyVongOK  N'5-DC_Huy', N'Lập và gửi duyệt phiếu KHO01 -> KHO02', N'kho01.nv',
+     N'EXEC dbo.usp_DieuChuyen_Tao N''KHO01'', N''KHO02'', @Ma OUTPUT;
+       DECLARE @j NVARCHAR(100) = N''[{"MaSP":"SP009","SoLuong":2}]'';
+       EXEC dbo.usp_ChungTu_LuuChiTiet N''DC'', @Ma, @j; EXEC dbo.usp_DieuChuyen_GuiDuyet @Ma;', @DC2 OUTPUT;
+SET @Sql = CONCAT(N'EXEC dbo.usp_ChungTu_Huy N''DC'', ', @DC2, N';');
+EXEC #KyVongLoi N'5-DC_Huy', N'QL chi nhánh không hủy thay (50005)', N'cn01.ql', @Sql, 50005;
+EXEC #KyVongLoi N'5-DC_Huy', N'NV kho khác chi nhánh không hủy (50005)', N'kho02.nv', @Sql, 50005;
+EXEC #KyVongOK  N'5-DC_Huy', N'Người lập hủy phiếu', N'kho01.nv', @Sql;
+SET @s = (SELECT SoChungTu FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC2);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'5-DC_Huy', N'Trạng thái HUY, nhật ký HUY ghi kho01.nv',
+       CASE WHEN CASE WHEN (SELECT TrangThai FROM dbo.PhieuDieuChuyen WHERE MaPhieuDC = @DC2) = N'HUY'
+           AND EXISTS (SELECT 1 FROM dbo.NhatKyKiemToan WHERE KhoaBanGhi = N'SoChungTu=' + @s AND HanhDong = N'HUY' AND NguoiThucHien = N'kho01.nv')
+          THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+EXEC #KyVongOK  N'5-DC_Huy', N'Phiếu thứ hai: lập, gửi (kho01.nv)', N'kho01.nv',
+     N'EXEC dbo.usp_DieuChuyen_Tao N''KHO01'', N''KHO02'', @Ma OUTPUT;
+       DECLARE @j NVARCHAR(100) = N''[{"MaSP":"SP009","SoLuong":2}]'';
+       EXEC dbo.usp_ChungTu_LuuChiTiet N''DC'', @Ma, @j; EXEC dbo.usp_DieuChuyen_GuiDuyet @Ma;', @DC3 OUTPUT;
+SET @Cau = CONCAT(N'EXEC dbo.usp_DieuChuyen_Duyet ', @DC3, N', 1;');
+EXEC #KyVongOK N'5-DC_Huy', N'QL kho xuất duyệt', N'kho01.ql', @Cau;
+SET @Cau = CONCAT(N'EXEC dbo.usp_DieuChuyen_XuatHang ', @DC3, N';');
+EXEC #KyVongOK N'5-DC_Huy', N'NV kho KHO01 xuất hàng', N'kho01.nv', @Cau;
+SET @Cau = CONCAT(N'EXEC dbo.usp_ChungTu_Huy N''DC'', ', @DC3, N';');
+EXEC #KyVongLoi N'5-DC_Huy', N'Đã xuất hàng thì không hủy được (50003)', N'kho01.ql', @Cau, 50003;
+SET @Cau = CONCAT(N'EXEC dbo.usp_DieuChuyen_NhanHang ', @DC3, N';');
+EXEC #KyVongOK N'5-DC_Huy', N'QL kho của KHO02 (kho01.ql) nhận đủ', N'kho01.ql', @Cau;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'5-DC_Huy', N'Nhận đủ: SoLuongNhan = SoLuongXuat, ChenhLech = 0',
+       CASE WHEN CASE WHEN EXISTS (SELECT 1 FROM dbo.ChiTietDieuChuyen WHERE MaPhieuDC = @DC3 AND SoLuongNhan = 2 AND ChenhLech = 0) THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+
+-- ============================================================ 6. Kiểm kê KHO02
+EXEC #KyVongOK  N'6-KiemKe', N'NV kho lập phiếu kiểm kê KHO02 (chụp tồn sổ)', N'kho01.nv',
+     N'EXEC dbo.usp_KiemKe_Tao N''KHO02'', @Ma OUTPUT;', @KK OUTPUT;
+SET @d1 = (SELECT SoLuongSo FROM dbo.ChiTietKiemKe WHERE MaPhieuKK = @KK AND MaSP = N'SP001');
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'6-KiemKe', N'Tồn sổ chụp đúng TonKho hiện tại',
+       CASE WHEN CASE WHEN @d1 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO02' AND MaSP = N'SP001') THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+-- Đếm thực tế: SP001 thiếu 2, các sản phẩm khác đủ
+SET @s = (SELECT ct.MaSP, CASE WHEN ct.MaSP = N'SP001' THEN ct.SoLuongSo - 2 ELSE ct.SoLuongSo END AS SoLuongThucTe
+          FROM dbo.ChiTietKiemKe ct WHERE ct.MaPhieuKK = @KK FOR JSON PATH);
+SET @Sql = (SELECT ct.MaSP, CASE WHEN ct.MaSP = N'SP001' THEN ct.SoLuongSo - 2 ELSE ct.SoLuongSo END AS SoLuongThucTe
+            FROM dbo.ChiTietKiemKe ct WHERE ct.MaPhieuKK = @KK FOR JSON PATH);
+SET @Cau = CONCAT(N'EXEC dbo.usp_ChungTu_LuuChiTiet N''KK'', ', @KK, N', N''', @Sql, N''';');
+EXEC #KyVongLoi N'6-KiemKe', N'NV bán hàng không ghi số kiểm kê (50009)', N'bh01.nv', @Cau, 50009;
+SET @Cau = CONCAT(N'EXEC dbo.usp_ChungTu_LuuChiTiet N''KK'', ', @KK, N', N''', @Sql, N'''; EXEC dbo.usp_KiemKe_GuiDuyet ', @KK, N';');
+EXEC #KyVongOK N'6-KiemKe', N'NV kho ghi số thực tế và gửi duyệt', N'kho01.nv', @Cau;
+SET @Sql = CONCAT(N'EXEC dbo.usp_KiemKe_Duyet ', @KK, N', 1;');
+EXEC #KyVongLoi N'6-KiemKe', N'QL chi nhánh không duyệt kiểm kê (50005)', N'cn01.ql', @Sql, 50005;
+EXEC #KyVongOK  N'6-KiemKe', N'QL kho duyệt kiểm kê', N'kho01.ql', @Sql;
+SET @d2 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO02' AND MaSP = N'SP001');
+SET @s = (SELECT SoChungTu FROM dbo.PhieuKiemKe WHERE MaPhieuKK = @KK);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'6-KiemKe', N'Tồn SP001 KHO02 giảm đúng 2; sổ chỉ có 1 dòng KIEM_KE (-2)',
+       CASE WHEN CASE WHEN @d1 - @d2 = 2 AND (SELECT COUNT(*) FROM dbo.GiaoDichTonKho WHERE MaChungTu = @s) = 1
+           AND EXISTS (SELECT 1 FROM dbo.GiaoDichTonKho WHERE MaChungTu = @s AND LoaiGiaoDich = N'KIEM_KE' AND SoLuongThayDoi = -2)
+          THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@d1, N' -> ', @d2) AS NVARCHAR(400));
+
+-- ============================================================ 7. Bán hàng KHO01
+SET @Cau = CONCAT(N'EXEC dbo.usp_HoaDon_Tao N''KHO01'', ', @KhachLe, N', @Ma OUTPUT;');
+EXEC #KyVongLoi N'7-BanHang', N'NV kho không lập hóa đơn (50009)', N'kho01.nv', @Cau, 50009;
+SET @Cau = CONCAT(N'EXEC dbo.usp_HoaDon_Tao N''KHO03'', ', @KhachLe, N', @Ma OUTPUT;');
+EXEC #KyVongLoi N'7-BanHang', N'NV bán hàng CN01 không lập hóa đơn ở KHO03 (50009)', N'bh01.nv', @Cau, 50009;
+SET @Cau = CONCAT(N'EXEC dbo.usp_HoaDon_Tao N''KHO01'', ', @KhachLe, N', @Ma OUTPUT;
+       EXEC dbo.usp_HoaDon_ThemSanPham @Ma, N''SP006'', 1; EXEC dbo.usp_HoaDon_ThemSanPham @Ma, N''SP006'', 1;
+       EXEC dbo.usp_HoaDon_ThemSanPham @Ma, N''SP007'', 1;');
+EXEC #KyVongOK N'7-BanHang', N'NV bán hàng KHO01 lập hóa đơn, thêm SP006 x2 (2 lần) và SP007 x1', N'bh01.nv', @Cau, @HD OUTPUT;
+SET @Cau = CONCAT(N'EXEC dbo.usp_HoaDon_ThemSanPham ', @HD, N', N''SP006'', 1;');
+EXEC #KyVongLoi N'7-BanHang', N'Người khác không sửa hóa đơn của bh01.nv (50006)', N'bh02.nv', @Cau, 50006;
+SET @Cau = CONCAT(N'EXEC dbo.usp_HoaDon_ThemSanPham ', @HD, N', N''SP_DEMO'', 5;');
+EXEC #KyVongLoi N'7-BanHang', N'Thêm vượt tồn bị chặn sớm (50001)', N'bh01.nv', @Cau, 50001;
+EXEC #KyVongLoi N'7-BanHang', N'QL chi nhánh không đổi giá bán (50120)', N'cn01.ql',
+     N'EXEC dbo.usp_GiaBan_CapNhat N''SP006'', 1000;', 50120;
+SET @Cau = CONCAT(N'EXEC dbo.usp_GiaBan_CapNhat N''SP006'', ', CAST(@GiaCu + 100000 AS NVARCHAR(30)), N';');
+EXEC #KyVongOK N'7-BanHang', N'Quản trị viên đổi giá SP006 khi hóa đơn còn nháp', N'admin', @Cau;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'7-BanHang', N'BR02: dòng hóa đơn giữ giá lúc thêm; TongTien = tổng dòng (BR05)',
+       CASE WHEN CASE WHEN (SELECT DonGiaBan FROM dbo.ChiTietHoaDon WHERE MaHoaDon = @HD AND MaSP = N'SP006') = @GiaCu
+           AND (SELECT TongTien FROM dbo.HoaDon WHERE MaHoaDon = @HD) = (SELECT SUM(ThanhTien) FROM dbo.ChiTietHoaDon WHERE MaHoaDon = @HD)
+          THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'7-BanHang', N'Nhật ký đổi giá ghi admin, giá cũ và giá mới',
+       CASE WHEN CASE WHEN EXISTS (SELECT 1 FROM dbo.NhatKyKiemToan WHERE TenBang = N'dbo.GiaBan' AND KhoaBanGhi = N'MaSP=SP006'
+                       AND NguoiThucHien = N'admin' AND GiaTriCu = CONCAT(N'{"GiaBan":', @GiaCu, N'}') AND ThoiGian >= @t) THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @d1 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP006');
+SET @Cau = CONCAT(N'EXEC dbo.usp_HoaDon_ThanhToan ', @HD, N', N''TIEN_MAT'';');
+EXEC #KyVongLoi N'7-BanHang', N'Người khác không thanh toán hộ (50006)', N'bh02.nv', @Cau, 50006;
+SET @Cau = CONCAT(N'EXEC dbo.usp_HoaDon_ThanhToan ', @HD, N', N''THE'';');
+EXEC #KyVongOK N'7-BanHang', N'Người lập thanh toán', N'bh01.nv', @Cau;
+SET @d2 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP006');
+SET @s = (SELECT SoHoaDon FROM dbo.HoaDon WHERE MaHoaDon = @HD);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'7-BanHang', N'Tồn SP006 giảm đúng 2; sổ BAN_HANG ghi bh01.nv; HOAN_TAT',
+       CASE WHEN CASE WHEN @d1 - @d2 = 2 AND (SELECT TrangThai FROM dbo.HoaDon WHERE MaHoaDon = @HD) = N'HOAN_TAT'
+           AND (SELECT COUNT(*) FROM dbo.GiaoDichTonKho WHERE MaChungTu = @s AND LoaiGiaoDich = N'BAN_HANG' AND NguoiThucHien = @BH1) = 2
+          THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@d1, N' -> ', @d2) AS NVARCHAR(400));
+SET @Cau = CONCAT(N'EXEC dbo.usp_HoaDon_ThemSanPham ', @HD, N', N''SP006'', 1;');
+EXEC #KyVongLoi N'7-BanHang', N'Thêm sản phẩm sau khi thanh toán bị chặn (50003)', N'bh01.nv', @Cau, 50003;
+
+-- ============================================================ 8. Hủy / đổi trả (QL chi nhánh duyệt)
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''DOI_TRA'', N''Lỗi'', N''[{"MaSP":"SP006","SoLuong":1}]'', @Ma OUTPUT;');
+EXEC #KyVongLoi N'8-DoiTra', N'NV kho không tạo yêu cầu đổi trả (50009)', N'kho01.nv', @Cau, 50009;
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''DOI_TRA'', N'' '', N''[{"MaSP":"SP006","SoLuong":1}]'', @Ma OUTPUT;');
+EXEC #KyVongLoi N'8-DoiTra', N'Thiếu lý do (50028)', N'bh01.nv', @Cau, 50028;
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''DOI_TRA'', N''Lỗi'', N''[{"MaSP":"SP008","SoLuong":1}]'', @Ma OUTPUT;');
+EXEC #KyVongLoi N'8-DoiTra', N'Sản phẩm không thuộc hóa đơn gốc (50019)', N'bh01.nv', @Cau, 50019;
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''DOI_TRA'', N''Lỗi'', N''[{"MaSP":"SP006","SoLuong":3}]'', @Ma OUTPUT;');
+EXEC #KyVongLoi N'8-DoiTra', N'Trả nhiều hơn số đã mua (3 > 2) (50018)', N'bh01.nv', @Cau, 50018;
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''DOI_TRA'', N''Màn hình lỗi'', N''[{"MaSP":"SP006","SoLuong":1}]'', @Ma OUTPUT;');
+EXEC #KyVongOK N'8-DoiTra', N'Yêu cầu đổi trả SP006 x1', N'bh01.nv', @Cau, @YC OUTPUT;
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''HUY'', N''Khách đổi ý'', NULL, @Ma OUTPUT;');
+EXEC #KyVongLoi N'8-DoiTra', N'Không tạo yêu cầu thứ hai khi đang chờ duyệt (50003)', N'bh01.nv', @Cau, 50003;
+SET @Sql = CONCAT(N'SELECT @Ma = COUNT(*) FROM dbo.vw_PhieuChoDuyet WHERE LoaiPhieu = N''YC_DOI_TRA'' AND MaPhieu = ', @YC, N';');
+EXEC #Chay N'cn01.ql', @Sql, @n OUTPUT;
+EXEC #Chay N'kho01.ql', @Sql, @n2 OUTPUT;
+EXEC #Chay N'cn02.ql', @Sql, @Ma OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'8-DoiTra', N'Chờ duyệt: chỉ QL chi nhánh CN01 thấy (QL kho, QL CN02 không thấy)',
+       CASE WHEN CASE WHEN @n = 1 AND @n2 = 0 AND @Ma = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N'/', @n2, N'/', @Ma) AS NVARCHAR(400));
+SET @Sql = CONCAT(N'EXEC dbo.usp_YeuCau_Duyet ', @YC, N', 1;');
+EXEC #KyVongLoi N'8-DoiTra', N'QL kho không duyệt đổi trả (50005)', N'kho01.ql', @Sql, 50005;
+EXEC #KyVongLoi N'8-DoiTra', N'QL chi nhánh khác không duyệt (50005)', N'cn02.ql', @Sql, 50005;
+SET @d1 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP006');
+EXEC #KyVongOK  N'8-DoiTra', N'QL chi nhánh CN01 duyệt', N'cn01.ql', @Sql;
+SET @d2 = (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP006');
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'8-DoiTra', N'Hàng trả về đúng KHO01 (+1); hóa đơn DA_DOI_TRA; NguoiDuyet = cn01.ql',
+       CASE WHEN CASE WHEN @d2 - @d1 = 1 AND (SELECT TrangThai FROM dbo.HoaDon WHERE MaHoaDon = @HD) = N'DA_DOI_TRA'
+           AND (SELECT NguoiDuyet FROM dbo.YeuCauHuyDoiTra WHERE MaYeuCau = @YC) = @QLCN1 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@d1, N' -> ', @d2) AS NVARCHAR(400));
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'8-DoiTra', N'Nhật ký DUYET yêu cầu ghi cn01.ql',
+       CASE WHEN CASE WHEN EXISTS (SELECT 1 FROM dbo.NhatKyKiemToan WHERE TenBang = N'dbo.YeuCauHuyDoiTra' AND HanhDong = N'DUYET'
+                       AND KhoaBanGhi LIKE CONCAT(N'MaYeuCau=', @YC, N';%') AND NguoiThucHien = N'cn01.ql') THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+EXEC #KyVongLoi N'8-DoiTra', N'Không duyệt lại yêu cầu đã duyệt (50003)', N'cn01.ql', @Sql, 50003;
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''DOI_TRA'', N''Lỗi'', N''[{"MaSP":"SP006","SoLuong":2}]'', @Ma OUTPUT;');
+EXEC #KyVongLoi N'8-DoiTra', N'Tính cả lượng đã trả: trả thêm 2 (đã trả 1, mua 2) bị chặn (50018)', N'bh01.nv', @Cau, 50018;
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''DOI_TRA'', N''Lỗi'', N''[{"MaSP":"SP006","SoLuong":1}]'', @Ma OUTPUT;');
+EXEC #KyVongOK N'8-DoiTra', N'Yêu cầu trả thêm 1 cái SP006', N'bh01.nv', @Cau, @YC2 OUTPUT;
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Duyet ', @YC2, N', 0;');
+EXEC #KyVongOK N'8-DoiTra', N'QL chi nhánh từ chối', N'cn01.ql', @Cau;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'8-DoiTra', N'Từ chối: hóa đơn quay về DA_DOI_TRA (đã có lần trả được duyệt), tồn không đổi',
+       CASE WHEN CASE WHEN (SELECT TrangThai FROM dbo.HoaDon WHERE MaHoaDon = @HD) = N'DA_DOI_TRA'
+           AND (SELECT SoLuongTon FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP006') = @d2 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''HUY'', N''Khách trả lại toàn bộ'', NULL, @Ma OUTPUT;');
+EXEC #KyVongOK N'8-DoiTra', N'Yêu cầu HỦY: hệ thống tự lấy phần còn lại', N'bh01.nv', @Cau, @YC2 OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'8-DoiTra', N'Chi tiết yêu cầu hủy = phần chưa trả (SP006 x1, SP007 x1)',
+       CASE WHEN CASE WHEN (SELECT SoLuongTra FROM dbo.ChiTietDoiTra WHERE MaYeuCau = @YC2 AND MaSP = N'SP006') = 1
+           AND (SELECT SoLuongTra FROM dbo.ChiTietDoiTra WHERE MaYeuCau = @YC2 AND MaSP = N'SP007') = 1 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Duyet ', @YC2, N', 1;');
+EXEC #KyVongOK N'8-DoiTra', N'QL chi nhánh duyệt hủy', N'cn01.ql', @Cau;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'8-DoiTra', N'Hóa đơn DA_HUY; tổng đã trả = số đã mua; nhật ký HUY ghi cn01.ql',
+       CASE WHEN CASE WHEN (SELECT TrangThai FROM dbo.HoaDon WHERE MaHoaDon = @HD) = N'DA_HUY'
+           AND NOT EXISTS (SELECT 1 FROM dbo.ChiTietHoaDon ct
+                           WHERE ct.MaHoaDon = @HD AND ct.SoLuong <> (SELECT SUM(dt.SoLuongTra) FROM dbo.ChiTietDoiTra dt
+                                 JOIN dbo.YeuCauHuyDoiTra y ON y.MaYeuCau = dt.MaYeuCau
+                                 WHERE dt.MaHoaDon = ct.MaHoaDon AND dt.MaSP = ct.MaSP AND y.TrangThai = N'DA_DUYET'))
+           AND EXISTS (SELECT 1 FROM dbo.NhatKyKiemToan WHERE KhoaBanGhi = N'SoHoaDon=' + @s AND HanhDong = N'HUY' AND NguoiThucHien = N'cn01.ql')
+          THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @HD, N', N''HUY'', N''Thử lại'', NULL, @Ma OUTPUT;');
+EXEC #KyVongLoi N'8-DoiTra', N'Hóa đơn đã hủy không tạo yêu cầu mới (50003)', N'bh01.nv', @Cau, 50003;
+-- Hóa đơn seed HD030001 (KHO01, bán khoảng 37 ngày trước) đã quá hạn SO_NGAY_DOI_TRA = 7
+SET @n = (SELECT MaHoaDon FROM dbo.HoaDon WHERE SoHoaDon = N'HD030001' AND TrangThai = N'HOAN_TAT');
+SET @n = ISNULL(@n, -1);   -- không có thì thủ tục báo 50002, kiểm tra sẽ SAI để nhóm biết seed đã đổi
+SET @Cau = CONCAT(N'EXEC dbo.usp_YeuCau_Tao ', @n, N', N''HUY'', N''Quá hạn'', NULL, @Ma OUTPUT;');
+EXEC #KyVongLoi N'8-DoiTra', N'Hóa đơn seed HD030001 quá 7 ngày bị chặn (50016)', N'bh01.nv', @Cau, 50016;
+
+-- ============================================================ 9. Báo cáo tồn kho (chỉ số lượng) và tính nhất quán
+EXEC #Chay N'kho01.ql', N'SELECT TOP (1) @Ma = CAST(TonCuoiKy AS INT) FROM dbo.vw_NhapXuatTon_Thang
+                          WHERE MaKho = N''KHO01'' AND MaSP = N''SP001'' ORDER BY Thang DESC;', @n OUTPUT;
+SET @n2 = (SELECT CAST(SoLuongTon AS INT) FROM dbo.TonKho WHERE MaKho = N'KHO01' AND MaSP = N'SP001');
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'9-BaoCao', N'Nhập-xuất-tồn tháng: tồn cuối kỳ tháng mới nhất = TonKho (KHO01, SP001)',
+       CASE WHEN CASE WHEN @n = @n2 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N' / ', @n2) AS NVARCHAR(400));
+EXEC #Chay N'kho01.ql', N'SELECT @Ma = COUNT(*) FROM dbo.vw_HangChamLuanChuyen WHERE MaKho = N''KHO01'' AND MaSP IN (N''SP019'', N''SP020'');', @n OUTPUT;
+EXEC #Chay N'kho01.ql', N'SELECT @Ma = COUNT(*) FROM dbo.vw_HangChamLuanChuyen WHERE MaKho = N''KHO01'' AND MaSP = N''SP001'';', @n2 OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'9-BaoCao', N'Hàng chậm luân chuyển: có SP019, SP020 (seed), không có SP001 (bán đều)',
+       CASE WHEN CASE WHEN @n = 2 AND @n2 = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N'/', @n2) AS NVARCHAR(400));
+EXEC #Chay N'kho01.ql', N'SELECT @Ma = COUNT(*) FROM dbo.vw_CanhBaoSapHet WHERE MaKho = N''KHO01'' AND MaSP = N''SP_DEMO'';', @n OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'9-BaoCao', N'Cảnh báo sắp hết có SP_DEMO tại KHO01 (tồn <= 10)',
+       CASE WHEN CASE WHEN @n = 1 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+EXEC #Chay N'admin', N'SELECT @Ma = COUNT(*) FROM dbo.vw_TongHopChiNhanh;', @n OUTPUT;
+EXEC #Chay N'cn01.ql', N'SELECT @Ma = COUNT(*) FROM dbo.vw_TongHopChiNhanh WHERE MaChiNhanh = N''CN01'' AND TongSoLuongTon > 0;', @n2 OUTPUT;
+EXEC #Chay N'kho01.nv', N'SELECT @Ma = COUNT(*) FROM dbo.vw_TongHopChiNhanh;', @Ma OUTPUT;
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'9-BaoCao', N'Tổng hợp chi nhánh: admin 3 dòng, QL CN01 chỉ CN01, NV kho 0',
+       CASE WHEN CASE WHEN @n = 3 AND @n2 = 1 AND @Ma = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N'/', @n2, N'/', @Ma) AS NVARCHAR(400));
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'9-BaoCao', N'Không còn view giá trị tồn bằng tiền (vw_GiaTriTon đã bỏ)',
+       CASE WHEN CASE WHEN OBJECT_ID(N'dbo.vw_GiaTriTon') IS NULL THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(NULL AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.vw_KiemTraNhatQuanTon);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'9-NhatQuan', N'TonKho khớp sổ GiaoDichTonKho sau toàn bộ test',
+       CASE WHEN CASE WHEN @n = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(CONCAT(@n, N' dòng lệch') AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.TonKho WHERE SoLuongTon < 0);
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'9-NhatQuan', N'Không có dòng tồn âm',
+       CASE WHEN CASE WHEN @n = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+SET @n = (SELECT COUNT(*) FROM dbo.NhatKyKiemToan WHERE ThoiGian >= @t AND (NguoiThucHien IS NULL
+          OR NguoiThucHien NOT IN (SELECT TenDangNhap FROM dbo.TaiKhoan)));
+INSERT INTO #KetQua (Luong, KiemTra, KetQua, ChiTiet)
+SELECT N'9-NhatQuan', N'Mọi dòng nhật ký trong lúc test đều ghi một tên đăng nhập có thật',
+       CASE WHEN CASE WHEN @n = 0 THEN 1 ELSE 0 END = 1 THEN N'DAT' ELSE N'SAI' END,
+       CAST(@n AS NVARCHAR(400));
+
+-- ---------------------------------------------------------------- Trả lại dữ liệu đã thay đổi tạm
+EXEC #Chay N'admin', N'DECLARE @g DECIMAL(18,2) = (SELECT GiaBan FROM dbo.GiaBan WHERE MaSP = N''SP006'') - 100000;
+                       EXEC dbo.usp_GiaBan_CapNhat N''SP006'', @g;', NULL, @Loi OUTPUT;
+EXEC sys.sp_set_session_context @key = N'MaNV', @value = NULL;   -- trả mật khẩu cũ bằng quyền DBA, nhật ký ghi login DBA
+UPDATE dbo.TaiKhoan SET MatKhauBam = @HashCu WHERE TenDangNhap = N'kho01.nv';
+GO
+
+-- ---------------------------------------------------------------- Tổng hợp
 SELECT STT, Luong, KiemTra, KetQua, ChiTiet FROM #KetQua ORDER BY STT;
-DECLARE @Dat INT = (SELECT COUNT(*) FROM #KetQua WHERE KetQua = N'DAT'),
-        @Sai INT = (SELECT COUNT(*) FROM #KetQua WHERE KetQua <> N'DAT');
-PRINT CONCAT(N'KẾT QUẢ: ', @Dat, N' đạt, ', @Sai, N' sai.');
-IF @Sai > 0 THROW 59998, N'Có kiểm thử SAI, xem bảng kết quả ở trên.', 1;
+SELECT Luong, COUNT(*) AS SoKiemTra, SUM(CASE WHEN KetQua = N'DAT' THEN 1 ELSE 0 END) AS Dat,
+       SUM(CASE WHEN KetQua = N'SAI' THEN 1 ELSE 0 END) AS Sai
+FROM #KetQua GROUP BY Luong ORDER BY Luong;
+DECLARE @Sai INT = (SELECT COUNT(*) FROM #KetQua WHERE KetQua = N'SAI'), @Tong INT = (SELECT COUNT(*) FROM #KetQua);
+PRINT CONCAT(N'>>> Kết quả: ', @Tong - @Sai, N'/', @Tong, N' kiểm tra ĐẠT.');
+IF @Sai > 0 THROW 59998, N'Có kiểm tra SAI, xem bảng kết quả.', 1;
 GO

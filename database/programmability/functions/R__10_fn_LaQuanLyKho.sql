@@ -1,6 +1,8 @@
--- functions/R__10_fn_LaQuanLyKho.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- functions/R__10_fn_LaQuanLyKho.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
--- 1 nếu @MaNV đang hoạt động, có vai trò QL_KHO và được phân công QUAN_LY tại @MaKho.
+-- Quản lý kho của @MaKho: được phân công QUAN_LY tại kho đó (mỗi kho đúng 1 người, UQ_PhanCongKho_QuanLy_MoiKho)
+-- và đang có vai trò QL_KHO. Đây là người DUY NHẤT duyệt phiếu nhập / xuất / kiểm kê, duyệt điều chuyển
+-- (kho xuất) và xác nhận nhận hàng điều chuyển (kho nhận). QL chi nhánh không duyệt thay.
 CREATE OR ALTER FUNCTION dbo.fn_LaQuanLyKho(@MaNV INT, @MaKho NVARCHAR(10))
 RETURNS BIT
 AS

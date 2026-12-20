@@ -10,12 +10,39 @@
 --
 -- Chạy HAI lần (file chạy lại nhiều lần vẫn an toàn):
 --   Lần 1, trước Flyway : tạo database DT02, login + user dt02_migrator và dt02_app.
---   Lần 2, sau Flyway   : tạo role và GRANT / DENY trên bảng, view, thủ tục.
+--   Lần 2, sau Flyway   : tạo role r_UngDung và cấp quyền TỐI THIỂU cho ứng dụng.
 --
--- Hai tài khoản (theo thống nhất của nhóm, không dùng sa trong ứng dụng):
---   dt02_migrator : chạy Flyway migration. Được tạo / sửa đối tượng trong DT02, không có quyền cấp server.
---   dt02_app      : ứng dụng Spring Boot dùng. Chỉ đọc dữ liệu, ghi danh mục và chi tiết chứng từ nháp;
---                   mọi thay đổi tồn kho, duyệt, giá bán chỉ đi qua thủ tục (ownership chaining).
+-- MÔ HÌNH QUYỀN (thống nhất với phần cấu trúc của Ninh và phần ứng dụng của Pháp)
+--   1. Hai login, không dùng sa:
+--        dt02_migrator : chạy Flyway (tạo / sửa đối tượng, nạp seed). Không có quyền cấp server.
+--        dt02_app      : Spring Boot dùng. Thành viên DUY NHẤT của role r_UngDung.
+--   2. dt02_app KHÔNG có SELECT / EXECUTE trên cả schema dbo. Chỉ được:
+--        - EXECUTE đúng danh sách thủ tục nghiệp vụ (không có usp_BienDongTon);
+--        - SELECT các bảng danh mục + các view đã lọc theo phạm vi kho; KHÔNG đọc bảng giao dịch,
+--          KHÔNG đọc cột TaiKhoan.MatKhauBam (đăng nhập đi qua usp_DangNhap_LayThongTin);
+--        - INSERT / UPDATE bảng danh mục (trigger chỉ cho QUAN_TRI; khách hàng: QUAN_TRI, QL_CHI_NHANH, NV_BAN_HANG).
+--      Mọi thay đổi tồn kho, chứng từ, hóa đơn, giá bán, nhật ký chỉ đi qua thủ tục (ownership chaining).
+--   3. Vai trò nghiệp vụ (QUAN_TRI, QL_CHI_NHANH, QL_KHO, NV_KHO, NV_BAN_HANG) là dữ liệu trong NhanVien.MaVaiTro,
+--      không phải login SQL. Backend xác thực người dùng (BCrypt + Spring Security) rồi gọi
+--      usp_PhienLamViec_Dat @TenDangNhap ở đầu mỗi request; thủ tục / trigger / view đọc người thao tác
+--      từ SESSION_CONTEXT. Giao diện KHÔNG truyền MaNV, không thủ tục nào nhận MaNV làm danh tính.
+--   4. Ma trận quyền nghiệp vụ (kiểm tra bên trong thủ tục):
+--        Thao tác                                   | Ai được làm
+--        -------------------------------------------+------------------------------------------------------
+--        Danh mục, nhân viên, tài khoản, phân công, | QUAN_TRI (toàn hệ thống)
+--        tham số, giá bán                           |
+--        Lập / sửa / gửi duyệt PN, PX, KK           | NV_KHO hoặc QL_KHO được phân công tại kho (sửa, gửi: người lập)
+--        Duyệt / từ chối PN, PX, KK                 | QL kho của kho đó, khác người lập
+--        Lập điều chuyển, xuất hàng điều chuyển     | NV_KHO hoặc QL_KHO được phân công tại KHO XUẤT
+--        Duyệt điều chuyển                          | QL kho của KHO XUẤT (kể cả khác chi nhánh), khác người lập
+--        Xác nhận nhận hàng điều chuyển             | QL kho của KHO NHẬN (ghi vào NguoiXacNhan)
+--        Hủy PN / PX / DC chưa chốt                 | Người lập hoặc QL kho của kho (DC: kho xuất)
+--        Hóa đơn (tạo, thêm/bỏ dòng, thanh toán)    | NV_BAN_HANG được phân công tại kho (sửa: người lập)
+--        Tạo yêu cầu hủy / đổi trả                  | NV_BAN_HANG được phân công tại kho đã bán
+--        Duyệt yêu cầu hủy / đổi trả                | QL chi nhánh của chi nhánh có kho đã bán, khác người yêu cầu
+--        Xem tồn kho, báo cáo, chứng từ             | QUAN_TRI: mọi kho; QL_CHI_NHANH: kho của chi nhánh;
+--                                                   | vai trò khác: kho được phân công (fn_KhoDuocXem)
+--      QL chi nhánh KHÔNG duyệt thay QL kho; Quản trị viên quản lý dữ liệu nhưng không duyệt chứng từ kho.
 -- ============================================================================
 SET NOCOUNT ON;
 USE master;
@@ -58,9 +85,42 @@ GO
 
 -- dt02_migrator: tạo / sửa bảng, view, thủ tục, trigger và ghi dữ liệu seed. Không phải db_owner, không phải sysadmin.
 -- Đối tượng do migrator tạo trong schema dbo thuộc chủ sở hữu dbo, nên ownership chaining vẫn hoạt động.
-ALTER ROLE db_ddladmin   ADD MEMBER dt02_migrator;
-ALTER ROLE db_datareader ADD MEMBER dt02_migrator;
-ALTER ROLE db_datawriter ADD MEMBER dt02_migrator;
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.database_role_members rm
+    JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
+    JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
+    WHERE r.name = N'db_ddladmin'
+      AND m.name = N'dt02_migrator'
+)
+BEGIN
+    ALTER ROLE db_ddladmin ADD MEMBER dt02_migrator;
+END;
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.database_role_members rm
+    JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
+    JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
+    WHERE r.name = N'db_datareader'
+      AND m.name = N'dt02_migrator'
+)
+BEGIN
+    ALTER ROLE db_datareader ADD MEMBER dt02_migrator;
+END;
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.database_role_members rm
+    JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
+    JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
+    WHERE r.name = N'db_datawriter'
+      AND m.name = N'dt02_migrator'
+)
+BEGIN
+    ALTER ROLE db_datawriter ADD MEMBER dt02_migrator;
+END;
+
 GRANT REFERENCES ON SCHEMA::dbo TO dt02_migrator;   -- tạo khóa ngoại
 GRANT EXECUTE    ON SCHEMA::dbo TO dt02_migrator;   -- seed có thể gọi thủ tục
 GO
@@ -74,157 +134,167 @@ BEGIN
 END;
 GO
 
--- ============================================================================ 4. Role cho ứng dụng
+-- ============================================================================ 4. Dọn phân quyền của phiên bản cũ
+-- Phiên bản trước có 5 role r_QuanTri... và 5 user u_admin... không gắn với ứng dụng (review mục A). Xóa đi.
+DECLARE @sql NVARCHAR(MAX) = N'';
+SELECT @sql += CONCAT(N'ALTER ROLE ', QUOTENAME(r.name), N' DROP MEMBER ', QUOTENAME(m.name), N';', NCHAR(10))
+FROM sys.database_role_members rm
+JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
+JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
+WHERE r.name IN (N'r_QuanTri', N'r_QLChiNhanh', N'r_QLKho', N'r_NVKho', N'r_NVBanHang');
+EXEC sys.sp_executesql @sql;
+GO
+DROP USER IF EXISTS u_admin;
+DROP USER IF EXISTS u_qlcn;
+DROP USER IF EXISTS u_qlkho;
+DROP USER IF EXISTS u_nvkho;
+DROP USER IF EXISTS u_banhang;
+DROP ROLE IF EXISTS r_QuanTri;
+DROP ROLE IF EXISTS r_QLChiNhanh;
+DROP ROLE IF EXISTS r_QLKho;
+DROP ROLE IF EXISTS r_NVKho;
+DROP ROLE IF EXISTS r_NVBanHang;
+GO
+
+-- ============================================================================ 5. Role r_UngDung (quyền tối thiểu)
 IF DATABASE_PRINCIPAL_ID(N'r_UngDung') IS NULL CREATE ROLE r_UngDung;
 GO
--- Đọc mọi bảng / view, gọi mọi thủ tục và hàm
-GRANT SELECT  ON SCHEMA::dbo TO r_UngDung;
-GRANT EXECUTE ON SCHEMA::dbo TO r_UngDung;
+-- Thu hồi TOÀN BỘ quyền cũ của r_UngDung (kể cả GRANT SELECT/EXECUTE trên cả schema của bản trước),
+-- rồi cấp lại đúng danh sách bên dưới. Nhờ vậy chạy lại file luôn ra cùng một kết quả.
+DECLARE @sql NVARCHAR(MAX) = N'';
+SELECT @sql += CONCAT(N'REVOKE ', p.permission_name,
+           CASE p.class
+               WHEN 0 THEN N''
+               WHEN 3 THEN CONCAT(N' ON SCHEMA::', QUOTENAME(SCHEMA_NAME(p.major_id)))
+               ELSE CONCAT(N' ON ', QUOTENAME(OBJECT_SCHEMA_NAME(p.major_id)), N'.', QUOTENAME(OBJECT_NAME(p.major_id)),
+                           CASE WHEN p.minor_id > 0
+                                THEN CONCAT(N' (', QUOTENAME(COL_NAME(p.major_id, p.minor_id)), N')') ELSE N'' END)
+           END, N' FROM r_UngDung;', NCHAR(10))
+FROM sys.database_permissions p
+WHERE p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'r_UngDung') AND p.class IN (0, 1, 3)
+  AND p.permission_name <> N'CONNECT';
+EXEC sys.sp_executesql @sql;
+GO
 
--- Danh mục: thêm, sửa; không xóa cứng (BR11: ngừng hoạt động bằng cột TrangThai)
-GRANT INSERT, UPDATE ON dbo.ChiNhanh       TO r_UngDung;
-GRANT INSERT, UPDATE ON dbo.Kho            TO r_UngDung;
-GRANT INSERT, UPDATE ON dbo.NhanVien       TO r_UngDung;
-GRANT INSERT, UPDATE ON dbo.TaiKhoan       TO r_UngDung;
-GRANT INSERT, UPDATE, DELETE ON dbo.PhanCongKho TO r_UngDung;
-GRANT INSERT, UPDATE ON dbo.DonViTinh      TO r_UngDung;
-GRANT INSERT, UPDATE ON dbo.DanhMucSanPham TO r_UngDung;
-GRANT INSERT, UPDATE ON dbo.SanPham        TO r_UngDung;
-GRANT INSERT, UPDATE ON dbo.NhaCungCap     TO r_UngDung;
-GRANT INSERT, UPDATE ON dbo.KhachHang      TO r_UngDung;
-GRANT UPDATE         ON dbo.ThamSoHeThong  TO r_UngDung;
+-- 5a. Thủ tục nghiệp vụ được gọi (không có usp_BienDongTon: chỉ thủ tục nghiệp vụ gọi nó)
+DECLARE @ThuTuc TABLE (Ten SYSNAME PRIMARY KEY);
+INSERT INTO @ThuTuc VALUES
+    (N'usp_DangNhap_LayThongTin'), (N'usp_PhienLamViec_Dat'), (N'usp_TaiKhoan_DoiMatKhau'), (N'usp_GiaBan_CapNhat'),
+    (N'usp_PhieuNhap_Tao'), (N'usp_PhieuNhap_GuiDuyet'), (N'usp_PhieuNhap_Duyet'),
+    (N'usp_PhieuXuat_Tao'), (N'usp_PhieuXuat_GuiDuyet'), (N'usp_PhieuXuat_Duyet'),
+    (N'usp_ChungTu_LuuChiTiet'), (N'usp_ChungTu_Huy'),
+    (N'usp_DieuChuyen_Tao'), (N'usp_DieuChuyen_GuiDuyet'), (N'usp_DieuChuyen_Duyet'),
+    (N'usp_DieuChuyen_XuatHang'), (N'usp_DieuChuyen_NhanHang'),
+    (N'usp_KiemKe_Tao'), (N'usp_KiemKe_GuiDuyet'), (N'usp_KiemKe_Duyet'),
+    (N'usp_HoaDon_Tao'), (N'usp_HoaDon_ThemSanPham'), (N'usp_HoaDon_XoaSanPham'),
+    (N'usp_HoaDon_XoaNhap'), (N'usp_HoaDon_ThanhToan'),
+    (N'usp_YeuCau_Tao'), (N'usp_YeuCau_Duyet'),
+    -- hàm vô hướng chỉ trả về người đang đăng nhập của CHÍNH phiên (không nhận MaNV từ ngoài vào)
+    (N'fn_MaNVHienTai'), (N'fn_VaiTroHienTai');
 
--- Chi tiết chứng từ nháp (trigger chặn sửa khi chứng từ đã gửi duyệt / đã chốt)
-GRANT INSERT, UPDATE, DELETE ON dbo.ChiTietPhieuNhap  TO r_UngDung;
-GRANT INSERT, UPDATE, DELETE ON dbo.ChiTietPhieuXuat  TO r_UngDung;
-GRANT INSERT, UPDATE, DELETE ON dbo.ChiTietDieuChuyen TO r_UngDung;
-GRANT UPDATE                 ON dbo.ChiTietKiemKe     TO r_UngDung;
+-- 5b. View được đọc (đều lọc theo phạm vi của người trong phiên)
+DECLARE @View TABLE (Ten SYSNAME PRIMARY KEY);
+INSERT INTO @View VALUES
+    (N'vw_TonKhoChiTiet'), (N'vw_CanhBaoSapHet'), (N'vw_LichSuNhapXuat'), (N'vw_NhapXuatTon_Thang'),
+    (N'vw_HangChamLuanChuyen'), (N'vw_DoanhThuNgay'), (N'vw_TongHopChiNhanh'), (N'vw_PhieuChoDuyet'),
+    (N'vw_ChungTu'), (N'vw_ChungTu_ChiTiet'), (N'vw_HoaDon'), (N'vw_HoaDon_ChiTiet'), (N'vw_YeuCauDoiTra'),
+    (N'vw_NguoiDungTaiKhoan'), (N'vw_NhatKyKiemToan'), (N'fn_GiaTaiThoiDiem'),
+    (N'fn_NguoiDungHienTai'), (N'fn_KhoPhamViHienTai');   -- người dùng / kho của chính phiên
 
--- Bảng nhạy cảm: chỉ thay đổi qua thủ tục (BR01, BR02, BR07, BR10)
-DENY INSERT, UPDATE, DELETE ON dbo.TonKho          TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.GiaoDichTonKho  TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.GiaBan          TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.NhatKyKiemToan  TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.HoaDon          TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.ChiTietHoaDon   TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.PhieuNhap       TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.PhieuXuat       TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.PhieuDieuChuyen TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.PhieuKiemKe     TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.YeuCauHuyDoiTra TO r_UngDung;
-DENY INSERT, UPDATE, DELETE ON dbo.ChiTietDoiTra   TO r_UngDung;
--- Không cho gọi thẳng lõi tồn kho; thủ tục nghiệp vụ vẫn gọi được nhờ ownership chaining
-DENY EXECUTE ON dbo.usp_BienDongTon TO r_UngDung;
+-- 5c. Bảng danh mục: đọc để hiển thị danh sách chọn; ghi (trigger kiểm tra vai trò trong phiên)
+DECLARE @DanhMuc TABLE (Ten SYSNAME PRIMARY KEY, Ghi NVARCHAR(40));
+INSERT INTO @DanhMuc VALUES
+    (N'ChiNhanh', N'INSERT, UPDATE'), (N'Kho', N'INSERT, UPDATE'), (N'VaiTro', NULL),
+    (N'NhanVien', N'INSERT, UPDATE'), (N'PhanCongKho', N'INSERT, UPDATE, DELETE'),
+    (N'DonViTinh', N'INSERT, UPDATE'), (N'DanhMucSanPham', N'INSERT, UPDATE'), (N'SanPham', N'INSERT, UPDATE'),
+    (N'NhaCungCap', N'INSERT, UPDATE'), (N'KhachHang', N'INSERT, UPDATE'),
+    (N'ThamSoHeThong', N'UPDATE'), (N'GiaBan', NULL);
+
+DECLARE @sql NVARCHAR(MAX) = N'', @ThieuDoiTuong NVARCHAR(MAX) = N'';
+SELECT @sql += CONCAT(N'GRANT EXECUTE ON dbo.', QUOTENAME(Ten), N' TO r_UngDung;', NCHAR(10))
+FROM @ThuTuc WHERE OBJECT_ID(N'dbo.' + Ten) IS NOT NULL;
+SELECT @sql += CONCAT(N'GRANT SELECT ON dbo.', QUOTENAME(Ten), N' TO r_UngDung;', NCHAR(10))
+FROM @View WHERE OBJECT_ID(N'dbo.' + Ten) IS NOT NULL;
+SELECT @sql += CONCAT(N'GRANT SELECT', ISNULL(N', ' + Ghi, N''), N' ON dbo.', QUOTENAME(Ten), N' TO r_UngDung;', NCHAR(10))
+FROM @DanhMuc WHERE OBJECT_ID(N'dbo.' + Ten, N'U') IS NOT NULL;
+SELECT @ThieuDoiTuong += Ten + N' '
+FROM (SELECT Ten FROM @ThuTuc UNION ALL SELECT Ten FROM @View UNION ALL SELECT Ten FROM @DanhMuc) x
+WHERE OBJECT_ID(N'dbo.' + Ten) IS NULL;
+EXEC sys.sp_executesql @sql;
+IF @ThieuDoiTuong <> N'' PRINT N'!!! Chưa có đối tượng (kiểm tra lại Flyway): ' + @ThieuDoiTuong;
+GO
+
+-- 5d. TaiKhoan: Quản trị viên tạo / khóa tài khoản qua ứng dụng; KHÔNG ai đọc được cột MatKhauBam
+GRANT SELECT (MaTaiKhoan, MaNV, TenDangNhap, TrangThai) ON dbo.TaiKhoan TO r_UngDung;
+GRANT INSERT, UPDATE ON dbo.TaiKhoan TO r_UngDung;
+DENY  SELECT (MatKhauBam) ON dbo.TaiKhoan TO r_UngDung;
+
+-- 5e. Chặn tường minh (phòng khi sau này có người lỡ GRANT rộng): bảng giao dịch và nhật ký
+--     chỉ thay đổi / đọc qua thủ tục và view. DENY không ảnh hưởng thủ tục, view (ownership chaining).
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.TonKho            TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.GiaoDichTonKho    TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.NhatKyKiemToan    TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.PhieuNhap         TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.ChiTietPhieuNhap  TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.PhieuXuat         TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.ChiTietPhieuXuat  TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.PhieuDieuChuyen   TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.ChiTietDieuChuyen TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.PhieuKiemKe       TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.ChiTietKiemKe     TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.HoaDon            TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.ChiTietHoaDon     TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.YeuCauHuyDoiTra   TO r_UngDung;
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.ChiTietDoiTra     TO r_UngDung;
+DENY INSERT, UPDATE, DELETE         ON dbo.GiaBan            TO r_UngDung;   -- giá chỉ đổi qua usp_GiaBan_CapNhat
+DENY EXECUTE ON dbo.usp_BienDongTon        TO r_UngDung;
+DENY SELECT  ON dbo.vw_KiemTraNhatQuanTon  TO r_UngDung;                     -- view kiểm tra dành cho DBA
 GO
 IF OBJECT_ID(N'dbo.flyway_schema_history', N'U') IS NOT NULL
-    DENY SELECT ON dbo.flyway_schema_history TO r_UngDung;
+    DENY SELECT, INSERT, UPDATE, DELETE ON dbo.flyway_schema_history TO r_UngDung;
 GO
-ALTER ROLE r_UngDung ADD MEMBER dt02_app;
-GO
-
--- ============================================================================ 5. Role theo 5 tác nhân
--- Ma trận quyền theo vai trò nghiệp vụ, dùng để trình bày GRANT / DENY và kiểm thử bằng EXECUTE AS USER.
--- (Ứng dụng chỉ dùng một login dt02_app; phân quyền theo vai trò ở tầng ứng dụng + kiểm tra trong thủ tục.)
-IF DATABASE_PRINCIPAL_ID(N'r_QuanTri')    IS NULL CREATE ROLE r_QuanTri;
-IF DATABASE_PRINCIPAL_ID(N'r_QLChiNhanh') IS NULL CREATE ROLE r_QLChiNhanh;
-IF DATABASE_PRINCIPAL_ID(N'r_QLKho')      IS NULL CREATE ROLE r_QLKho;
-IF DATABASE_PRINCIPAL_ID(N'r_NVKho')      IS NULL CREATE ROLE r_NVKho;
-IF DATABASE_PRINCIPAL_ID(N'r_NVBanHang')  IS NULL CREATE ROLE r_NVBanHang;
-GO
-
--- Quyền đọc chung
-GRANT SELECT ON dbo.SanPham           TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVKho, r_NVBanHang;
-GRANT SELECT ON dbo.DonViTinh         TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVKho, r_NVBanHang;
-GRANT SELECT ON dbo.DanhMucSanPham    TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVKho, r_NVBanHang;
-GRANT SELECT ON dbo.GiaBan            TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVBanHang;
-GRANT SELECT ON dbo.fn_GiaTaiThoiDiem TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVBanHang;
-GRANT SELECT ON dbo.vw_TonKho_PhamVi  TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVKho, r_NVBanHang;
-GRANT SELECT ON dbo.vw_LichSuNhapXuat TO r_QuanTri, r_QLKho, r_NVKho;
-GRANT SELECT ON dbo.vw_PhieuChoDuyet  TO r_QuanTri, r_QLChiNhanh, r_QLKho;
-GRANT EXECUTE ON dbo.usp_PhienLamViec_Dat TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVKho, r_NVBanHang;
-
--- Quản trị viên (UC02 - UC07, UC17)
-GRANT SELECT, INSERT, UPDATE ON dbo.ChiNhanh       TO r_QuanTri;
-GRANT SELECT, INSERT, UPDATE ON dbo.Kho            TO r_QuanTri;
-GRANT SELECT, INSERT, UPDATE ON dbo.NhanVien       TO r_QuanTri;
-GRANT SELECT, INSERT, UPDATE ON dbo.TaiKhoan       TO r_QuanTri;
-GRANT SELECT, INSERT, UPDATE ON dbo.NhaCungCap     TO r_QuanTri;
-GRANT INSERT, UPDATE         ON dbo.SanPham        TO r_QuanTri;
-GRANT SELECT, UPDATE         ON dbo.ThamSoHeThong  TO r_QuanTri;
-GRANT SELECT                 ON dbo.NhatKyKiemToan TO r_QuanTri;
-GRANT SELECT ON dbo.vw_NguoiDungTaiKhoan TO r_QuanTri;
-GRANT SELECT ON dbo.vw_TongHopChiNhanh   TO r_QuanTri;
-GRANT SELECT ON dbo.vw_DoanhThuNgay      TO r_QuanTri, r_QLChiNhanh;
-GRANT EXECUTE ON dbo.usp_GiaBan_CapNhat  TO r_QuanTri;
-
--- Quản lý chi nhánh (UC08, UC09, UC16, UC17)
-GRANT SELECT, INSERT, DELETE ON dbo.PhanCongKho       TO r_QLChiNhanh;
-GRANT INSERT, UPDATE, DELETE ON dbo.ChiTietDieuChuyen TO r_QLChiNhanh;
-GRANT EXECUTE ON dbo.usp_DieuChuyen_Tao      TO r_QLChiNhanh, r_QLKho;
-GRANT EXECUTE ON dbo.usp_DieuChuyen_GuiDuyet TO r_QLChiNhanh, r_QLKho;
-GRANT EXECUTE ON dbo.usp_DieuChuyen_Duyet    TO r_QLChiNhanh, r_QLKho;
-GRANT EXECUTE ON dbo.usp_YeuCau_Duyet        TO r_QLChiNhanh;
-GRANT EXECUTE ON dbo.usp_ChungTu_Huy         TO r_QLChiNhanh, r_QLKho, r_NVKho;
-GRANT SELECT  ON dbo.vw_GiaTriTon            TO r_QLChiNhanh, r_QLKho;
-
--- Quản lý kho (UC10, UC13, UC17)
-GRANT EXECUTE ON dbo.usp_PhieuNhap_Duyet TO r_QLKho;
-GRANT EXECUTE ON dbo.usp_PhieuXuat_Duyet TO r_QLKho;
-GRANT EXECUTE ON dbo.usp_KiemKe_Duyet    TO r_QLKho;
-GRANT SELECT  ON dbo.vw_NhapXuatTon_Thang  TO r_QLKho;
-GRANT SELECT  ON dbo.vw_CanhBaoSapHet      TO r_QLKho;
-GRANT SELECT  ON dbo.vw_HangChamLuanChuyen TO r_QLKho;
-
--- Nhân viên kho (UC11, UC12); Quản lý kho cũng làm được việc của nhân viên kho
-GRANT EXECUTE ON dbo.usp_PhieuNhap_Tao       TO r_NVKho, r_QLKho;
-GRANT EXECUTE ON dbo.usp_PhieuNhap_GuiDuyet  TO r_NVKho, r_QLKho;
-GRANT EXECUTE ON dbo.usp_PhieuXuat_Tao       TO r_NVKho, r_QLKho;
-GRANT EXECUTE ON dbo.usp_PhieuXuat_GuiDuyet  TO r_NVKho, r_QLKho;
-GRANT EXECUTE ON dbo.usp_KiemKe_Tao          TO r_NVKho, r_QLKho;
-GRANT EXECUTE ON dbo.usp_KiemKe_GuiDuyet     TO r_NVKho, r_QLKho;
-GRANT EXECUTE ON dbo.usp_DieuChuyen_XuatHang TO r_NVKho, r_QLKho;
-GRANT EXECUTE ON dbo.usp_DieuChuyen_NhanHang TO r_NVKho, r_QLKho;
-GRANT INSERT, UPDATE, DELETE ON dbo.ChiTietPhieuNhap TO r_NVKho, r_QLKho;
-GRANT INSERT, UPDATE, DELETE ON dbo.ChiTietPhieuXuat TO r_NVKho, r_QLKho;
-GRANT UPDATE ON dbo.ChiTietKiemKe     TO r_NVKho, r_QLKho;
-GRANT UPDATE ON dbo.ChiTietDieuChuyen TO r_NVKho, r_QLKho;
-
--- Nhân viên bán hàng (UC14, UC15, UC16, UC18)
-GRANT SELECT, INSERT, UPDATE ON dbo.KhachHang TO r_NVBanHang;
-GRANT EXECUTE ON dbo.usp_HoaDon_Tao         TO r_NVBanHang;
-GRANT EXECUTE ON dbo.usp_HoaDon_ThemSanPham TO r_NVBanHang;
-GRANT EXECUTE ON dbo.usp_HoaDon_XoaSanPham  TO r_NVBanHang;
-GRANT EXECUTE ON dbo.usp_HoaDon_XoaNhap     TO r_NVBanHang;
-GRANT EXECUTE ON dbo.usp_HoaDon_ThanhToan   TO r_NVBanHang;
-GRANT EXECUTE ON dbo.usp_YeuCau_Tao         TO r_NVBanHang;
-
--- Không vai trò nào được ghi trực tiếp vào tồn kho, sổ tồn kho, nhật ký
-DENY INSERT, UPDATE, DELETE ON dbo.TonKho         TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVKho, r_NVBanHang;
-DENY INSERT, UPDATE, DELETE ON dbo.GiaoDichTonKho TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVKho, r_NVBanHang;
-DENY INSERT, UPDATE, DELETE ON dbo.NhatKyKiemToan TO r_QuanTri, r_QLChiNhanh, r_QLKho, r_NVKho, r_NVBanHang;
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.database_role_members rm
+    JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
+    JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
+    WHERE r.name = N'r_UngDung'
+      AND m.name = N'dt02_app'
+)
+BEGIN
+    ALTER ROLE r_UngDung ADD MEMBER dt02_app;
+END;
 GO
 
--- ---------------------------------------------------------------- User demo (không có login, chỉ dùng EXECUTE AS USER)
-IF DATABASE_PRINCIPAL_ID(N'u_admin')   IS NULL CREATE USER u_admin   WITHOUT LOGIN;
-IF DATABASE_PRINCIPAL_ID(N'u_qlcn')    IS NULL CREATE USER u_qlcn    WITHOUT LOGIN;
-IF DATABASE_PRINCIPAL_ID(N'u_qlkho')   IS NULL CREATE USER u_qlkho   WITHOUT LOGIN;
-IF DATABASE_PRINCIPAL_ID(N'u_nvkho')   IS NULL CREATE USER u_nvkho   WITHOUT LOGIN;
-IF DATABASE_PRINCIPAL_ID(N'u_banhang') IS NULL CREATE USER u_banhang WITHOUT LOGIN;
-GO
-ALTER ROLE r_QuanTri    ADD MEMBER u_admin;
-ALTER ROLE r_QLChiNhanh ADD MEMBER u_qlcn;
-ALTER ROLE r_QLKho      ADD MEMBER u_qlkho;
-ALTER ROLE r_NVKho      ADD MEMBER u_nvkho;
-ALTER ROLE r_NVBanHang  ADD MEMBER u_banhang;
-GO
-
--- ---------------------------------------------------------------- Kiểm tra nhanh kết quả phân quyền
+-- ============================================================================ 6. Kiểm tra kết quả phân quyền
+-- 6a. dt02_app chỉ thuộc r_UngDung; dt02_migrator thuộc 3 role cố định
 SELECT dp.name AS ThanhVien, r.name AS Role
 FROM sys.database_role_members m
 JOIN sys.database_principals r  ON r.principal_id  = m.role_principal_id
 JOIN sys.database_principals dp ON dp.principal_id = m.member_principal_id
 WHERE dp.name IN (N'dt02_app', N'dt02_migrator')
 ORDER BY dp.name, r.name;
+
+-- 6b. Không còn quyền cấp schema / database nào cho r_UngDung (kỳ vọng: 0 dòng)
+SELECT p.class_desc, p.permission_name, p.state_desc
+FROM sys.database_permissions p
+WHERE p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'r_UngDung') AND p.class IN (0, 3)
+  AND p.permission_name <> N'CONNECT';
+
+-- 6c. Thủ tục usp_ trong dbo chưa được cấp cho ứng dụng (kỳ vọng: chỉ usp_BienDongTon)
+SELECT o.name AS ThuTucChuaCap
+FROM sys.procedures o
+WHERE o.schema_id = SCHEMA_ID(N'dbo') AND o.name LIKE N'usp[_]%'
+  AND NOT EXISTS (SELECT 1 FROM sys.database_permissions p
+                  WHERE p.major_id = o.object_id AND p.permission_name = N'EXECUTE' AND p.state = N'G'
+                    AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'r_UngDung'));
+
+-- 6d. Đếm quyền đã cấp theo loại
+SELECT p.permission_name, p.state_desc, COUNT(*) AS SoDoiTuong
+FROM sys.database_permissions p
+WHERE p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'r_UngDung')
+GROUP BY p.permission_name, p.state_desc
+ORDER BY p.state_desc, p.permission_name;
 PRINT N'>>> Phân quyền xong.';
 GO
 SET NOEXEC OFF;

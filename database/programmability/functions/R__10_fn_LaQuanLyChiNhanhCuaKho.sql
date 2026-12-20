@@ -1,6 +1,7 @@
--- functions/R__10_fn_LaQuanLyChiNhanhCuaKho.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- functions/R__10_fn_LaQuanLyChiNhanhCuaKho.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
--- 1 nếu @MaNV là Quản lý chi nhánh (đang hoạt động) của chi nhánh sở hữu kho @MaKho.
+-- QL chi nhánh của chi nhánh sở hữu @MaKho. Theo thống nhất của nhóm, vai trò này CHỈ duyệt
+-- yêu cầu hủy / đổi trả hóa đơn; không tự động có quyền duyệt chứng từ kho thay QL kho.
 CREATE OR ALTER FUNCTION dbo.fn_LaQuanLyChiNhanhCuaKho(@MaNV INT, @MaKho NVARCHAR(10))
 RETURNS BIT
 AS

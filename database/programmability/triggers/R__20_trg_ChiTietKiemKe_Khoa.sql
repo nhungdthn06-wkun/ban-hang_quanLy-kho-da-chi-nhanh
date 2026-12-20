@@ -1,4 +1,4 @@
--- triggers/R__20_trg_ChiTietKiemKe_Khoa.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- triggers/R__20_trg_ChiTietKiemKe_Khoa.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
 -- BR07: chỉ nhập số lượng thực tế khi phiếu kiểm kê còn DANG_KIEM_KE.
 CREATE OR ALTER TRIGGER dbo.trg_ChiTietKiemKe_Khoa

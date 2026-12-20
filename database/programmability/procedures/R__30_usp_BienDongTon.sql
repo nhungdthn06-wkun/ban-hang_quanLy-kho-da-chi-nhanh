@@ -1,11 +1,11 @@
--- procedures/R__30_usp_BienDongTon.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- procedures/R__30_usp_BienDongTon.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
 -- LÕI TỒN KHO. Mọi thay đổi TonKho đều đi qua thủ tục này và ghi sổ GiaoDichTonKho.
 -- BR01: UPDATE có điều kiện "SoLuongTon + @SoLuong >= 0" là một thao tác nguyên tử.
 --   Hai giao dịch cùng trừ một dòng: giao dịch sau phải chờ khóa X của giao dịch trước,
 --   khi được chạy thì điều kiện được đánh giá lại trên giá trị MỚI, nên không thể bán quá số còn lại.
--- Ứng dụng KHÔNG được gọi trực tiếp thủ tục này (bị DENY trong roles_permissions.sql);
--- chỉ các thủ tục nghiệp vụ bên dưới gọi nó.
+-- Ứng dụng KHÔNG được gọi trực tiếp thủ tục này (không GRANT cho r_UngDung);
+-- chỉ các thủ tục nghiệp vụ bên dưới gọi nó (ownership chaining).
 CREATE OR ALTER PROCEDURE dbo.usp_BienDongTon
     @MaSP          NVARCHAR(30),
     @MaKho         NVARCHAR(10),

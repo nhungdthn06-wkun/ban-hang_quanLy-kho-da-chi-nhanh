@@ -1,4 +1,4 @@
--- triggers/R__20_trg_ChiTietDieuChuyen_Khoa.sql  |  DT02 - Lập trình CSDL (Lê Trung Phúc)
+-- triggers/R__20_trg_ChiTietDieuChuyen_Khoa.sql | DT02 - Lập trình CSDL (Lê Trung Phúc)
 -- Flyway repeatable migration: chạy lại mỗi khi nội dung file thay đổi.
 -- BR06, BR07: khi phiếu còn NHAP được sửa số lượng xuất;
 -- khi phiếu DANG_VAN_CHUYEN chỉ được ghi số lượng nhận và lý do chênh lệch; trạng thái khác thì khóa.
