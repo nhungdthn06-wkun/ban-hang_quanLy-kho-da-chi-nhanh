@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Người dùng và tài khoản - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN TRỊ VIÊN -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN TRỊ VIÊN</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="nguoidung.html" class="nav-link active">Người dùng và tài khoản</a></li>
+                <li class="nav-item"><a href="giaban.html" class="nav-link">Giá bán</a></li>
+                <li class="nav-item"><a href="sanpham.html" class="nav-link">Sản phẩm</a></li>
+                <li class="nav-item"><a href="chinhanhkho.html" class="nav-link">Chi nhánh và kho</a></li>
+                <li class="nav-item"><a href="baocaodoanhthuadmin.html" class="nav-link">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="nhacungcap.html" class="nav-link">Nhà cung cấp</a></li>
+                <li class="nav-item"><a href="thamsohethong.html" class="nav-link">Tham số hệ thống</a></li>
+                <li class="nav-item"><a href="nhatkyhoatdong.html" class="nav-link">Nhật ký hoạt động</a></li>
+                <li class="nav-item"><a href="saoluuphuchoi.html" class="nav-link">Sao lưu và phục hồi</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">AD</div>
+                <div class="user-details">
+                    <div class="user-name">Admin hệ thống</div>
+                    <div class="user-role">Quản trị viên</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Người dùng và tài khoản</h1>
+                <p>Nhân viên và tài khoản đăng nhập</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button type="button" id="btnOpenAddUser" class="btn-primary">Thêm người dùng</button>
+            </div>
+        </div>
+
+        <!-- Khung bảng danh sách người dùng -->
+        <div class="card">
+            <div class="table-toolbar">
+                <input type="text" id="userSearchInput" class="search-input-box" placeholder="Tìm theo tên hoặc tên đăng nhập">
+                <select id="userRoleFilter" class="compact-select">
+                    <option value="all" selected>Tất cả vai trò</option>
+                    <option value="Quản lý chi nhánh">Quản lý chi nhánh</option>
+                    <option value="Nhân viên bán hàng">Nhân viên bán hàng</option>
+                    <option value="Nhân viên kho">Nhân viên kho</option>
+                    <option value="Quản lý kho">Quản lý kho</option>
+                </select>
+            </div>
+
+            <table class="data-table" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>Mã NV</th>
+                        <th>Họ và tên</th>
+                        <th>Vai trò</th>
+                        <th>Chi nhánh / kho</th>
+                        <th>Tên đăng nhập</th>
+                        <th>Trạng thái</th>
+                        <th class="text-right"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-medium">NV001</td>
+                        <td>Nguyễn Văn A</td>
+                        <td>Quản lý chi nhánh</td>
+                        <td>Chi nhánh Hà Nội</td>
+                        <td>nva</td>
+                        <td><span class="badge badge-success">Hoạt động</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-user">Sửa</a> ·
+                            <a href="javascript:void(0)" class="link-action btn-reset-pw">Đặt lại MK</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">NV002</td>
+                        <td>Phạm Thu D</td>
+                        <td>Nhân viên bán hàng</td>
+                        <td>Kho Hà Nội 1</td>
+                        <td>ptd</td>
+                        <td><span class="badge badge-success">Hoạt động</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-user">Sửa</a> ·
+                            <a href="javascript:void(0)" class="link-action btn-reset-pw">Đặt lại MK</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">NV003</td>
+                        <td>Lê Văn C</td>
+                        <td>Nhân viên kho</td>
+                        <td>Kho Hà Nội 1</td>
+                        <td>lvc</td>
+                        <td><span class="badge badge-success">Hoạt động</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-user">Sửa</a> ·
+                            <a href="javascript:void(0)" class="link-action btn-reset-pw">Đặt lại MK</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">NV004</td>
+                        <td>Trần Thị B</td>
+                        <td>Quản lý kho</td>
+                        <td>Kho Hà Nội 1</td>
+                        <td>ttb</td>
+                        <td><span class="badge badge-success">Hoạt động</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-user">Sửa</a> ·
+                            <a href="javascript:void(0)" class="link-action btn-reset-pw">Đặt lại MK</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">NV005</td>
+                        <td>Đặng Khoa</td>
+                        <td>Nhân viên bán hàng</td>
+                        <td>Kho Đà Nẵng 1</td>
+                        <td>khoa</td>
+                        <td><span class="badge badge-danger">Đã khóa</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-unlock-user">Mở khóa</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- MODAL THÊM / SỬA NGƯỜI DÙNG -->
+    <div class="modal-backdrop" id="userModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="card-title" id="userModalTitle">Thêm người dùng</div>
+                <button type="button" class="modal-close" id="btnCloseUserModal">&times;</button>
+            </div>
+            <form id="userForm" class="modal-form-stack">
+                <div class="filter-field">
+                    <label for="userNameInput">Họ và tên</label>
+                    <input type="text" id="userNameInput" class="form-control" required>
+                </div>
+                <div class="filter-field">
+                    <label for="userRoleSelect">Vai trò</label>
+                    <select id="userRoleSelect" class="form-control">
+                        <option value="Quản lý chi nhánh">Quản lý chi nhánh</option>
+                        <option value="Nhân viên bán hàng">Nhân viên bán hàng</option>
+                        <option value="Nhân viên kho">Nhân viên kho</option>
+                        <option value="Quản lý kho">Quản lý kho</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="userUnitInput">Chi nhánh / kho</label>
+                    <input type="text" id="userUnitInput" class="form-control" placeholder="Ví dụ: Kho Hà Nội 1" required>
+                </div>
+                <div class="filter-field">
+                    <label for="userLoginInput">Tên đăng nhập</label>
+                    <input type="text" id="userLoginInput" class="form-control" required>
+                </div>
+                <div class="card-footer-actions" style="margin-top: 8px; gap: 8px;">
+                    <button type="button" class="btn-outline" id="btnCancelUserModal">Hủy</button>
+                    <button type="submit" class="btn-primary">Lưu người dùng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../static/js/main.js"></script>
+    <script src="../static/js/nguoidung.js"></script>
+</body>
+</html>
+<!-- MODAL ADMIN ĐẶT LẠI MẬT KHẨU TỰ DO -->
+    <div id="adminResetPwdModal" class="modal-backdrop">
+        <div class="modal-box" style="max-width: 410px;">
+            <div class="modal-header">
+                <div class="card-title">Đặt lại mật khẩu tài khoản</div>
+                <button type="button" class="modal-close" id="closeAdminResetPwdBtn">&times;</button>
+            </div>
+            <form id="adminResetPwdForm">
+                <p id="adminResetPwdTargetText" style="font-size: 13px; color: #334155; margin-bottom: 14px; line-height: 1.5;"></p>
+                <div style="margin-bottom: 14px;">
+                    <label for="adminCustomNewPwd" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Mật khẩu mới tự chọn</label>
+                    <input type="text" id="adminCustomNewPwd" class="form-control" placeholder="Nhập mật khẩu mới tùy ý (tối thiểu 4 ký tự)" required>
+                </div>
+                <div class="modal-footer" style="margin-top: 16px;">
+                    <button type="button" class="btn-outline" id="cancelAdminResetPwdBtn">Hủy</button>
+                    <button type="submit" class="btn-primary">Lưu mật khẩu mới</button>
+                </div>
+            </form>
+        </div>
+    </div>

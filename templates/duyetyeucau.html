@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duyệt yêu cầu đổi trả, hủy đơn - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN LÝ CHI NHÁNH -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN LÝ CHI NHÁNH</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="dashboard.html" class="nav-link">Tổng quan chi nhánh</a></li>
+                <li class="nav-item"><a href="duyetyeucau.html" class="nav-link active">Duyệt yêu cầu hủy/đổi trả</a></li>
+                <li class="nav-item"><a href="baocaodoanhthu.html" class="nav-link">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="hoadon.html" class="nav-link">Danh sách hóa đơn</a></li>
+                <li class="nav-item"><a href="tonkhochinhanh.html" class="nav-link">Tồn kho chi nhánh</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar" id="sidebarUserAvatar">NA</div>
+                <div class="user-details">
+                    <div class="user-name" id="sidebarUserName">Nguyễn Văn A</div>
+                    <div class="user-role" id="sidebarUserRole">Chi nhánh Hà Nội</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Duyệt yêu cầu đổi trả, hủy đơn</h1>
+                <p>Người duyệt phải khác người lập yêu cầu</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button class="btn-outline" onclick="alert('Đang xuất danh sách yêu cầu đổi trả...')">Xuất danh sách</button>
+            </div>
+        </div>
+
+        <!-- Các nút lọc trạng thái -->
+        <div class="filter-tabs" id="requestFilterTabs">
+            <button type="button" class="filter-tab active" data-filter="pending">Chờ duyệt</button>
+            <button type="button" class="filter-tab" data-filter="approved">Đã duyệt</button>
+            <button type="button" class="filter-tab" data-filter="rejected">Từ chối</button>
+            <button type="button" class="filter-tab" data-filter="all">Tất cả</button>
+        </div>
+
+        <!-- Bố cục 2 cột: Danh sách bên trái & Chi tiết bên phải -->
+        <div class="split-grid">
+            <!-- Cột trái: Danh sách yêu cầu -->
+            <div class="card">
+                <table class="data-table" id="requestTable">
+                    <thead>
+                        <tr>
+                            <th>Mã yêu cầu</th>
+                            <th>Loại</th>
+                            <th>Hóa đơn</th>
+                            <th>Người lập</th>
+                            <th>Ngày</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="clickable-row selected-row" data-id="YC-0004" data-status="pending">
+                            <td class="fw-medium">YC-0004</td>
+                            <td>Đổi trả</td>
+                            <td>HD-000131</td>
+                            <td>
+                                <span class="staff-cell">
+                                    <span class="mini-avatar">PD</span> Phạm Thu D
+                                </span>
+                            </td>
+                            <td>06/12</td>
+                            <td><span class="badge badge-warning">Chờ duyệt</span></td>
+                        </tr>
+                        <tr class="clickable-row" data-id="YC-0005" data-status="pending">
+                            <td class="fw-medium">YC-0005</td>
+                            <td>Hủy đơn</td>
+                            <td>HD-000138</td>
+                            <td>
+                                <span class="staff-cell">
+                                    <span class="mini-avatar">PD</span> Phạm Thu D
+                                </span>
+                            </td>
+                            <td>05/12</td>
+                            <td><span class="badge badge-warning">Chờ duyệt</span></td>
+                        </tr>
+                        <tr class="clickable-row" data-id="YC-0002" data-status="approved">
+                            <td class="fw-medium">YC-0002</td>
+                            <td>Đổi trả</td>
+                            <td>HD-000112</td>
+                            <td>
+                                <span class="staff-cell">
+                                    <span class="mini-avatar">PD</span> Phạm Thu D
+                                </span>
+                            </td>
+                            <td>03/12</td>
+                            <td><span class="badge badge-success">Đã duyệt</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Cột phải: Chi tiết yêu cầu được chọn -->
+            <div class="card">
+                <div class="card-title" id="detailTitle">Chi tiết YC-0004</div>
+                <p class="detail-reason" id="detailReason">Lý do: Sản phẩm lỗi nhà sản xuất</p>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th class="text-right">SL bán</th>
+                            <th class="text-right">SL trả</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailItemsBody">
+                        <tr>
+                            <td>Tai nghe không dây</td>
+                            <td class="text-right">1</td>
+                            <td class="text-right">1</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="detail-actions" id="detailActionButtons">
+                    <button type="button" id="btnRejectReq" class="btn-danger-outline">Từ chối</button>
+                    <button type="button" id="btnApproveReq" class="btn-success">Duyệt</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../static/js/main.js"></script>
+    <script src="../static/js/duyet-yeu-cau.js"></script>
+</body>
+</html>

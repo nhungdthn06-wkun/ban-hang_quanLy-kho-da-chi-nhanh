@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhà cung cấp - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN TRỊ VIÊN -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN TRỊ VIÊN</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="nguoidung.html" class="nav-link">Người dùng và tài khoản</a></li>
+                <li class="nav-item"><a href="giaban.html" class="nav-link">Giá bán</a></li>
+                <li class="nav-item"><a href="sanpham.html" class="nav-link">Sản phẩm</a></li>
+                <li class="nav-item"><a href="chinhanhkho.html" class="nav-link">Chi nhánh và kho</a></li>
+                <li class="nav-item"><a href="baocaodoanhthuadmin.html" class="nav-link">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="nhacungcap.html" class="nav-link active">Nhà cung cấp</a></li>
+                <li class="nav-item"><a href="thamsohethong.html" class="nav-link">Tham số hệ thống</a></li>
+                <li class="nav-item"><a href="nhatkyhoatdong.html" class="nav-link">Nhật ký hoạt động</a></li>
+                <li class="nav-item"><a href="saoluuphuchoi.html" class="nav-link">Sao lưu và phục hồi</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">AD</div>
+                <div class="user-details">
+                    <div class="user-name">Admin hệ thống</div>
+                    <div class="user-role">Quản trị viên</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Nhà cung cấp</h1>
+                <p>Dùng khi lập phiếu nhập và trả hàng</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button type="button" id="btnOpenAddSupplier" class="btn-primary">Thêm nhà cung cấp</button>
+            </div>
+        </div>
+
+        <!-- Khung bảng danh sách nhà cung cấp -->
+        <div class="card">
+            <div class="table-toolbar">
+                <input type="text" id="supplierSearchInput" class="search-input-box" placeholder="Tìm theo tên">
+            </div>
+
+            <table class="data-table" id="suppliersTable">
+                <thead>
+                    <tr>
+                        <th>Mã NCC</th>
+                        <th>Tên nhà cung cấp</th>
+                        <th>Số điện thoại</th>
+                        <th>Địa chỉ</th>
+                        <th>Trạng thái</th>
+                        <th class="text-right"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-medium">NCC01</td>
+                        <td>Công ty Phân phối A</td>
+                        <td>024 3825 xxxx</td>
+                        <td>Quận Cầu Giấy, Hà Nội</td>
+                        <td><span class="badge badge-success">Hoạt động</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-supplier">Sửa</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">NCC02</td>
+                        <td>Công ty Linh kiện B</td>
+                        <td>028 3910 xxxx</td>
+                        <td>Quận 1, TP. HCM</td>
+                        <td><span class="badge badge-success">Hoạt động</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-supplier">Sửa</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">NCC03</td>
+                        <td>Đại lý C</td>
+                        <td>0236 355 xxxx</td>
+                        <td>Đà Nẵng</td>
+                        <td><span class="badge badge-danger">Đã khóa</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-supplier">Sửa</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- MODAL THÊM / SỬA NHÀ CUNG CẤP -->
+    <div class="modal-backdrop" id="supplierModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="card-title" id="supplierModalTitle">Thêm nhà cung cấp</div>
+                <button type="button" class="modal-close" id="btnCloseSupplierModal">&times;</button>
+            </div>
+            <form id="supplierForm" class="modal-form-stack">
+                <div class="filter-field">
+                    <label for="supNameInput">Tên nhà cung cấp</label>
+                    <input type="text" id="supNameInput" class="form-control" required>
+                </div>
+                <div class="filter-field">
+                    <label for="supPhoneInput">Số điện thoại</label>
+                    <input type="text" id="supPhoneInput" class="form-control" placeholder="024 xxxx xxxx" required>
+                </div>
+                <div class="filter-field">
+                    <label for="supAddressInput">Địa chỉ</label>
+                    <input type="text" id="supAddressInput" class="form-control" required>
+                </div>
+                <div class="filter-field">
+                    <label for="supStatusSelect">Trạng thái</label>
+                    <select id="supStatusSelect" class="form-control">
+                        <option value="Hoạt động">Hoạt động</option>
+                        <option value="Đã khóa">Đã khóa</option>
+                    </select>
+                </div>
+                <div class="card-footer-actions" style="margin-top: 8px; gap: 8px;">
+                    <button type="button" class="btn-outline" id="btnCancelSupplierModal">Hủy</button>
+                    <button type="submit" class="btn-primary">Lưu nhà cung cấp</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../static/js/main.js"></script>
+    <script src="../static/js/nhacungcap.js"></script>
+</body>
+</html>

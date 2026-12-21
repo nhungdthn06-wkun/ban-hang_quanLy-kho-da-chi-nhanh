@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo cáo doanh thu toàn hệ thống - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN TRỊ VIÊN -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN TRỊ VIÊN</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="nguoidung.html" class="nav-link">Người dùng và tài khoản</a></li>
+                <li class="nav-item"><a href="giaban.html" class="nav-link">Giá bán</a></li>
+                <li class="nav-item"><a href="sanpham.html" class="nav-link">Sản phẩm</a></li>
+                <li class="nav-item"><a href="chinhanhkho.html" class="nav-link">Chi nhánh và kho</a></li>
+                <li class="nav-item"><a href="baocaodoanhthuadmin.html" class="nav-link active">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="nhacungcap.html" class="nav-link">Nhà cung cấp</a></li>
+                <li class="nav-item"><a href="thamsohethong.html" class="nav-link">Tham số hệ thống</a></li>
+                <li class="nav-item"><a href="nhatkyhoatdong.html" class="nav-link">Nhật ký hoạt động</a></li>
+                <li class="nav-item"><a href="saoluuphuchoi.html" class="nav-link">Sao lưu và phục hồi</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">AD</div>
+                <div class="user-details">
+                    <div class="user-name">Admin hệ thống</div>
+                    <div class="user-role">Quản trị viên</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Báo cáo doanh thu toàn hệ thống</h1>
+                <p>Tổng hợp các chi nhánh</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button type="button" class="btn-outline" onclick="alert('Đang xuất báo cáo doanh thu toàn hệ thống ra file Excel (.xlsx)...')">Xuất Excel</button>
+            </div>
+        </div>
+
+        <!-- 4 Thẻ KPI -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Tổng doanh thu tháng 12</div>
+                <div class="kpi-value">1,2 tỷ <u>đ</u></div>
+                <div class="kpi-trend">Tất cả chi nhánh</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Chi nhánh dẫn đầu</div>
+                <div class="kpi-value">Hà Nội</div>
+                <div class="kpi-trend">930,4 tr <u>đ</u></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Số hóa đơn</div>
+                <div class="kpi-value">2.980</div>
+                <div class="kpi-trend">Đã thanh toán</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Giá trị trung bình</div>
+                <div class="kpi-value">402.700 <u>đ</u></div>
+                <div class="kpi-trend">Trên một hóa đơn</div>
+            </div>
+        </div>
+
+        <!-- 2 Biểu đồ cột so sánh -->
+        <div class="dashboard-grid" style="margin-bottom: 18px;">
+            <!-- Biểu đồ trái -->
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <div class="card-title">So sánh doanh thu giữa các chi nhánh – tháng 12</div>
+                </div>
+                <div class="chart-legend">
+                    <span class="legend-item"><span class="legend-dot"></span> Doanh thu (tr <u>đ</u>)</span>
+                </div>
+                <div class="bar-chart-area" style="padding: 16px 48px 8px 48px;">
+                    <div class="bar-col-group" style="width: 110px;">
+                        <div class="bar-rect" style="height: 155px; width: 42px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">Chi nhánh Hà Nội</span>
+                            <span class="bar-number">930.4</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group" style="width: 110px;">
+                        <div class="bar-rect" style="height: 46px; width: 42px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">Chi nhánh Đà Nẵng</span>
+                            <span class="bar-number">269.6</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="chart-footnote">Đơn vị: triệu đồng. Tổng toàn hệ thống khoảng 1,2 tỷ <u>đ</u>.</p>
+            </div>
+
+            <!-- Biểu đồ phải -->
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <div class="card-title">So sánh doanh thu các tháng – từng chi nhánh</div>
+                </div>
+                <div class="chart-legend">
+                    <span class="legend-item"><span class="legend-dot"></span> Hà Nội</span>
+                    <span class="legend-item"><span class="legend-dot-gray"></span> Đà Nẵng</span>
+                </div>
+                <div class="bar-chart-area" style="padding: 16px 8px 8px 8px;">
+                    <div class="bar-col-group" style="min-width: 52px;">
+                        <div class="bar-pair">
+                            <div class="bar-rect-sm" style="height: 132px;"></div>
+                            <div class="bar-rect-gray" style="height: 35px;"></div>
+                        </div>
+                        <div class="bar-meta">
+                            <span class="bar-month">T7</span>
+                            <span class="bar-number">812 /<br>210</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group" style="min-width: 52px;">
+                        <div class="bar-pair">
+                            <div class="bar-rect-sm" style="height: 140px;"></div>
+                            <div class="bar-rect-gray" style="height: 38px;"></div>
+                        </div>
+                        <div class="bar-meta">
+                            <span class="bar-month">T8</span>
+                            <span class="bar-number">845 /<br>228</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group" style="min-width: 52px;">
+                        <div class="bar-pair">
+                            <div class="bar-rect-sm" style="height: 130px;"></div>
+                            <div class="bar-rect-gray" style="height: 40px;"></div>
+                        </div>
+                        <div class="bar-meta">
+                            <span class="bar-month">T9</span>
+                            <span class="bar-number">790 /<br>240</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group" style="min-width: 52px;">
+                        <div class="bar-pair">
+                            <div class="bar-rect-sm" style="height: 144px;"></div>
+                            <div class="bar-rect-gray" style="height: 42px;"></div>
+                        </div>
+                        <div class="bar-meta">
+                            <span class="bar-month">T10</span>
+                            <span class="bar-number">880 /<br>251</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group" style="min-width: 52px;">
+                        <div class="bar-pair">
+                            <div class="bar-rect-sm" style="height: 150px;"></div>
+                            <div class="bar-rect-gray" style="height: 44px;"></div>
+                        </div>
+                        <div class="bar-meta">
+                            <span class="bar-month">T11</span>
+                            <span class="bar-number">905 /<br>260</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group" style="min-width: 52px;">
+                        <div class="bar-pair">
+                            <div class="bar-rect-sm" style="height: 155px;"></div>
+                            <div class="bar-rect-gray" style="height: 46px;"></div>
+                        </div>
+                        <div class="bar-meta">
+                            <span class="bar-month">T12</span>
+                            <span class="bar-number">930.4 /<br>269.6</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="chart-footnote">Đơn vị: triệu đồng. Tháng 12: số liệu đến thời điểm cập nhật.</p>
+            </div>
+        </div>
+
+        <!-- Bảng chi tiết dưới cùng -->
+        <div class="card">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Chi nhánh</th>
+                        <th class="text-right">Số hóa đơn</th>
+                        <th class="text-right">Doanh thu</th>
+                        <th class="text-right">Tỷ trọng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Chi nhánh Hà Nội</td>
+                        <td class="text-right">2.140</td>
+                        <td class="text-right">930,4 tr <u>đ</u></td>
+                        <td class="text-right">78%</td>
+                    </tr>
+                    <tr>
+                        <td>Chi nhánh Đà Nẵng</td>
+                        <td class="text-right">840</td>
+                        <td class="text-right">269,6 tr <u>đ</u></td>
+                        <td class="text-right">22%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="../static/js/main.js"></script>
+</body>
+</html>

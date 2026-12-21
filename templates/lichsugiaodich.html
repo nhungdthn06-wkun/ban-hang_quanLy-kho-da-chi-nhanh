@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch sử giao dịch tồn kho - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN LÝ KHO -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN LÝ KHO</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="duyetphieu.html" class="nav-link">Duyệt phiếu</a></li>
+                <li class="nav-item"><a href="tonkhovagiatri.html" class="nav-link">Tồn kho và giá trị</a></li>
+                <li class="nav-item"><a href="duyetkiemke.html" class="nav-link">Kiểm kê</a></li>
+                <li class="nav-item"><a href="dieuchuyenkhoql.html" class="nav-link">Điều chuyển kho</a></li>
+                <li class="nav-item"><a href="lichsugiaodich.html" class="nav-link active">Lịch sử giao dịch</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">TB</div>
+                <div class="user-details">
+                    <div class="user-name">Trần Thị B</div>
+                    <div class="user-role">Quản lý kho Hà Nội 1</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Lịch sử giao dịch tồn kho</h1>
+                <p>Mỗi thay đổi tồn đều có một dòng. Không sửa, không xóa.</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button type="button" class="btn-outline" onclick="alert('Đang xuất lịch sử giao dịch tồn kho ra file Excel (.xlsx)...')">Xuất Excel</button>
+            </div>
+        </div>
+
+        <!-- Khung bộ lọc -->
+        <div class="card">
+            <div class="filter-grid-3" style="margin-bottom: 14px;">
+                <div class="filter-field">
+                    <label for="txWarehouseFilter">Kho</label>
+                    <select id="txWarehouseFilter" class="form-control">
+                        <option value="KHO01" selected>KHO01 – Kho Hà Nội 1</option>
+                        <option value="KHO02">KHO02 – Kho Hà Nội 2</option>
+                        <option value="all">Tất cả kho</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="txTypeFilter">Loại giao dịch</label>
+                    <select id="txTypeFilter" class="form-control">
+                        <option value="all" selected>Tất cả</option>
+                        <option value="BAN_HANG">BAN_HANG</option>
+                        <option value="XUAT_KHO">XUAT_KHO</option>
+                        <option value="NHAP_KHO">NHAP_KHO</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="txFromDate">Từ ngày</label>
+                    <input type="date" id="txFromDate" class="form-control" value="2026-01-12">
+                </div>
+            </div>
+
+            <div class="filter-grid-3">
+                <div class="filter-field">
+                    <label for="txToDate">Đến ngày</label>
+                    <input type="date" id="txToDate" class="form-control" value="2026-06-12">
+                </div>
+            </div>
+        </div>
+
+        <!-- Khung bảng lịch sử giao dịch -->
+        <div class="card" style="min-height: 410px;">
+            <table class="data-table" id="stockTxTable">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Sản phẩm</th>
+                        <th>Kho</th>
+                        <th>Loại</th>
+                        <th class="text-right">Số lượng thay đổi</th>
+                        <th class="text-right">Số dư sau</th>
+                        <th style="padding-left: 14px;">Chứng từ</th>
+                        <th>Người thực hiện</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>06/12 09:12</td>
+                        <td>Tai nghe không dây</td>
+                        <td>KHO01</td>
+                        <td><span class="badge badge-neutral">BAN_HANG</span></td>
+                        <td class="text-right text-red">-1</td>
+                        <td class="text-right">5</td>
+                        <td style="padding-left: 14px;">HD-000146</td>
+                        <td>Phạm Thu D</td>
+                    </tr>
+                    <tr>
+                        <td>05/12 10:05</td>
+                        <td>Đồng hồ thông minh</td>
+                        <td>KHO01</td>
+                        <td><span class="badge badge-neutral">BAN_HANG</span></td>
+                        <td class="text-right text-red">-2</td>
+                        <td class="text-right">8</td>
+                        <td style="padding-left: 14px;">HD-000131</td>
+                        <td>Phạm Thu D</td>
+                    </tr>
+                    <tr>
+                        <td>03/12 16:00</td>
+                        <td>Áo hoodie xám (M)</td>
+                        <td>KHO01</td>
+                        <td><span class="badge badge-neutral">XUAT_KHO</span></td>
+                        <td class="text-right text-red">-1</td>
+                        <td class="text-right">3</td>
+                        <td style="padding-left: 14px;">PX-0031</td>
+                        <td>Lê Văn C</td>
+                    </tr>
+                    <tr>
+                        <td>01/12 09:00</td>
+                        <td>Tai nghe không dây</td>
+                        <td>KHO01</td>
+                        <td><span class="badge badge-neutral">NHAP_KHO</span></td>
+                        <td class="text-right text-green">+50</td>
+                        <td class="text-right">6</td>
+                        <td style="padding-left: 14px;">PN-0010</td>
+                        <td>Trần Thị B</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="../static/js/main.js"></script>
+    <script src="../static/js/lichsugiaodich.js"></script>
+</body>
+</html>

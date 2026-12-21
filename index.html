@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Quản lý Bán hàng & Kho đa chi nhánh</title>
+    <script>
+        (function redirectEntryPoint() {
+            const currentRole = localStorage.getItem("bhk_current_role_v1");
+
+            // Bảng điều hướng trang chủ mặc định theo từng vai trò
+            const ROLE_HOME_PAGES = {
+                admin: "templates/nguoidung.html",
+                branch_manager: "templates/tongquanchinhanh.html",
+                warehouse_manager: "templates/tonkho.html",
+                warehouse_staff: "templates/tonkho.html",
+                sales_staff: "templates/laphoadon.html"
+            };
+
+            if (currentRole && ROLE_HOME_PAGES[currentRole]) {
+                window.location.replace(ROLE_HOME_PAGES[currentRole]);
+            } else {
+                window.location.replace("templates/login.html");
+            }
+        })();
+    </script>
+</head>
+<body style="font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; color: #64748b;">
+    Đang chuyển hướng vào hệ thống...
+</body>
+</html>

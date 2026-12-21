@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điều chuyển kho - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR NHÂN VIÊN KHO -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">NHÂN VIÊN KHO</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="phieunhap.html" class="nav-link">Phiếu nhập</a></li>
+                <li class="nav-item"><a href="phieuxuat.html" class="nav-link">Phiếu xuất</a></li>
+                <li class="nav-item"><a href="dieuchuyenkho.html" class="nav-link active">Điều chuyển kho</a></li>
+                <li class="nav-item"><a href="kiemke.html" class="nav-link">Kiểm kê</a></li>
+                <li class="nav-item"><a href="tonkho.html" class="nav-link">Tồn kho</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">LC</div>
+                <div class="user-details">
+                    <div class="user-name">Lê Văn C</div>
+                    <div class="user-role">Kho: Hà Nội 1</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Điều chuyển kho</h1>
+                <p>Kho xuất và kho nhận phải khác nhau</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button type="button" class="btn-outline" onclick="alert('Đã lưu nháp phiếu điều chuyển DC-0008!')">Lưu nháp</button>
+                <button type="button" class="btn-primary" onclick="alert('Đã gửi duyệt phiếu điều chuyển DC-0008!')">Gửi duyệt</button>
+            </div>
+        </div>
+
+        <!-- Các tab bước trạng thái điều chuyển -->
+        <div class="filter-tabs" id="transferStepTabs">
+            <button type="button" class="filter-tab" data-step="draft">Nháp</button>
+            <button type="button" class="filter-tab" data-step="pending">Chờ duyệt</button>
+            <button type="button" class="filter-tab active" data-step="shipping">Đang vận chuyển</button>
+            <button type="button" class="filter-tab" data-step="completed">Hoàn tất</button>
+        </div>
+
+        <!-- Khung thông tin phiếu điều chuyển -->
+        <div class="card">
+            <div class="filter-grid-3" style="margin-bottom: 14px;">
+                <div class="filter-field">
+                    <label for="transferCode">Số chứng từ</label>
+                    <input type="text" id="transferCode" class="form-control" value="DC-0008">
+                </div>
+                <div class="filter-field">
+                    <label for="transferFromWarehouse">Kho xuất</label>
+                    <select id="transferFromWarehouse" class="form-control">
+                        <option value="KHO01 – Kho Hà Nội 1" selected>KHO01 – Kho Hà Nội 1</option>
+                        <option value="KHO02 – Kho Hà Nội 2">KHO02 – Kho Hà Nội 2</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="transferToWarehouse">Kho nhận</label>
+                    <select id="transferToWarehouse" class="form-control">
+                        <option value="KHO02 – Kho Hà Nội 2" selected>KHO02 – Kho Hà Nội 2</option>
+                        <option value="KHO01 – Kho Hà Nội 1">KHO01 – Kho Hà Nội 1</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row-1-2" style="margin-bottom: 0;">
+                <div class="filter-field">
+                    <label for="transferDate">Ngày lập</label>
+                    <input type="date" id="transferDate" class="form-control" value="2026-06-12">
+                </div>
+                <div class="filter-field">
+                    <label for="transferNote">Ghi chú</label>
+                    <input type="text" id="transferNote" class="form-control" placeholder="Ví dụ: chuyển bổ sung đợt Giáng sinh">
+                </div>
+            </div>
+        </div>
+
+        <!-- Khung bảng chi tiết điều chuyển -->
+        <div class="card" style="min-height: 360px;">
+            <table class="data-table" id="transferItemsTable">
+                <thead>
+                    <tr>
+                        <th>Mã SKU</th>
+                        <th>Tên sản phẩm</th>
+                        <th class="text-right">SL xuất</th>
+                        <th class="text-right">SL nhận</th>
+                        <th class="text-right">Chênh lệch</th>
+                        <th style="padding-left: 16px;">Lý do chênh lệch</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-medium">SKU0081</td>
+                        <td>Đồng hồ thông minh</td>
+                        <td class="text-right">10</td>
+                        <td class="text-right text-muted" data-received="10">Chưa nhận</td>
+                        <td class="text-right text-muted">—</td>
+                        <td class="text-muted" style="padding-left: 16px;">—</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">SKU0012</td>
+                        <td>Tai nghe không dây</td>
+                        <td class="text-right">5</td>
+                        <td class="text-right text-muted" data-received="5">Chưa nhận</td>
+                        <td class="text-right text-muted">—</td>
+                        <td class="text-muted" style="padding-left: 16px;">—</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="card-footer-actions" style="justify-content: space-between; align-items: center;">
+                <span id="transferStepHint" style="font-size: 13px; color: #64748b;">
+                    Bước hiện tại: Đang vận chuyển. Kho nhận cần xác nhận số lượng thực nhận.
+                </span>
+                <button type="button" id="btnConfirmReceive" class="btn-success">Xác nhận nhận hàng</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="../static/js/main.js"></script>
+    <script src="../static/js/dieuchuyenkho.js"></script>
+</body>
+</html>
