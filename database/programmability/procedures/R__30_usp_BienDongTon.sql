@@ -29,16 +29,27 @@ BEGIN
 
     IF @@ROWCOUNT = 0
     BEGIN
-        -- Không cập nhật được: hoặc thiếu hàng, hoặc kho chưa có dòng tồn của sản phẩm này
+        -- Giảm tồn mà không cập nhật được: thiếu hàng hoặc kho chưa có sản phẩm này
         IF @SoLuong < 0
-           OR EXISTS (SELECT 1 FROM dbo.TonKho WITH (UPDLOCK, HOLDLOCK) WHERE MaSP = @MaSP AND MaKho = @MaKho)
         BEGIN
             SET @Msg = CONCAT(N'BR01: Không đủ tồn kho cho ', @MaSP, N' tại ', @MaKho,
                               N' (cần ', -@SoLuong, N').');
             THROW 50001, @Msg, 1;
         END;
-        INSERT INTO dbo.TonKho (MaSP, MaKho, SoLuongTon) VALUES (@MaSP, @MaKho, @SoLuong);
-        SET @SoDu = @SoLuong;
+
+        -- Tăng tồn: lúc UPDATE ở trên chưa có dòng TonKho. UPDLOCK + HOLDLOCK khóa khoảng khóa (MaSP, MaKho)
+        -- tới hết giao dịch, nên hai phiên cùng tăng tồn sẽ lần lượt đi qua đoạn này.
+        IF EXISTS (SELECT 1 FROM dbo.TonKho WITH (UPDLOCK, HOLDLOCK) WHERE MaSP = @MaSP AND MaKho = @MaKho)
+            -- Phiên khác vừa tạo dòng này trong lúc ta chờ khóa: cộng thêm vào
+            UPDATE dbo.TonKho
+            SET @SoDu = SoLuongTon = SoLuongTon + @SoLuong,
+                NgayCapNhat = SYSDATETIME()
+            WHERE MaSP = @MaSP AND MaKho = @MaKho;
+        ELSE
+        BEGIN
+            INSERT INTO dbo.TonKho (MaSP, MaKho, SoLuongTon) VALUES (@MaSP, @MaKho, @SoLuong);
+            SET @SoDu = @SoLuong;
+        END;
     END;
 
     INSERT INTO dbo.GiaoDichTonKho (MaSP, MaKho, LoaiGiaoDich, SoLuongThayDoi, SoDuSau, MaChungTu, NguoiThucHien)
