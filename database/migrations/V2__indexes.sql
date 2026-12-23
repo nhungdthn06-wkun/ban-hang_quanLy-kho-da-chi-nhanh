@@ -43,12 +43,12 @@ IF INDEXPROPERTY(OBJECT_ID(N'dbo.PhanCongKho'), N'IX_PhanCongKho_MaKho', N'Index
         ON dbo.PhanCongKho (MaKho)
         INCLUDE (LoaiPhanCong);
 
--- 8.Khóa ngoại Kho -> ChiNhanh (SQL Server không tự tạo chỉ mục cho khóa ngoại).
+-- 8.Khóa ngoại Kho -> ChiNhanh (SQL Server không tự tạo chỉ mục cho khóa ngoại)
 IF INDEXPROPERTY(OBJECT_ID(N'dbo.Kho'), N'IX_Kho_MaChiNhanh', N'IndexID') IS NULL
     CREATE NONCLUSTERED INDEX IX_Kho_MaChiNhanh
         ON dbo.Kho (MaChiNhanh);
 
--- 9.UC06: Màn hình nhật ký kiểm toán lọc theo tên bảng và thời gian.
+-- 9.UC06: Màn hình nhật ký kiểm toán lọc theo tên bảng và thời gian
 IF INDEXPROPERTY(OBJECT_ID(N'dbo.NhatKyKiemToan'), N'IX_NhatKy_TenBang_ThoiGian', N'IndexID') IS NULL
     CREATE NONCLUSTERED INDEX IX_NhatKy_TenBang_ThoiGian
         ON dbo.NhatKyKiemToan (TenBang, ThoiGian);
