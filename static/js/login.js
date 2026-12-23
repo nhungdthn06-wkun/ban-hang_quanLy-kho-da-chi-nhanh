@@ -11,8 +11,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const ACCOUNTS = {
         admin: { role: "admin", name: "Admin hệ thống", home: "nguoidung.html" },
-        qlcn: { role: "branch_manager", name: "Nguyễn Văn A", home: "dashboard.html" },
-        nva: { role: "branch_manager", name: "Nguyễn Văn A", home: "dashboard.html" },
+        qlcn: { role: "branch_manager", name: "Nguyễn Văn A", home: "tongquanchinhanh.html" },
+        nva: { role: "branch_manager", name: "Nguyễn Văn A", home: "tongquanchinhanh.html" },
         qlkho: { role: "warehouse_manager", name: "Trần Thị B", home: "duyetphieu.html" },
         ttb: { role: "warehouse_manager", name: "Trần Thị B", home: "duyetphieu.html" },
         nvkho: { role: "warehouse_staff", name: "Lê Văn C", home: "phieunhap.html" },
@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const HOME_BY_ROLE = {
         admin: "nguoidung.html",
-        branch_manager: "dashboard.html",
+        branch_manager: "tongquanchinhanh.html",
         warehouse_manager: "duyetphieu.html",
         warehouse_staff: "phieunhap.html",
         sales_staff: "laphoadon.html"

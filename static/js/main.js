@@ -28,11 +28,11 @@ document.addEventListener("DOMContentLoaded", function () {
             name: "Nguyễn Văn A",
             roleLabel: "Quản lý chi nhánh",
             menus: [
-                { label: "Tổng quan chi nhánh", href: "dashboard.html" },
-                { label: "Duyệt yêu cầu hủy/đổi trả", href: "duyetyeucau.html" },
+                { label: "Tổng quan chi nhánh", href: "tongquanchinhanh.html" },
+                { label: "Duyệt yêu cầu hủy/đổi trả", href: "duyet-yeu-cau.html" },
                 { label: "Báo cáo doanh thu", href: "baocaodoanhthu.html" },
                 { label: "Danh sách hóa đơn", href: "hoadon.html" },
-                { label: "Tồn kho chi nhánh", href: "tonkho.html" },
+                { label: "Tồn kho chi nhánh", href: "tonkhoc.html" },
                 { label: "Tra cứu giá", href: "tracuugia.html" },
                 { label: "Phân công nhân viên", href: "phancong.html" }
             ]
