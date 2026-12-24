@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Visual Studio & Environment & SQL Backups ###
+.vs/
+.env
+*.bak
+*.trn
