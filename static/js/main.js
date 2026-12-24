@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", function () {
             roleLabel: "Quản lý chi nhánh",
             menus: [
                 { label: "Tổng quan chi nhánh", href: "tongquanchinhanh.html" },
-                { label: "Duyệt yêu cầu hủy/đổi trả", href: "duyetyeu-cau.html" },
+                { label: "Duyệt yêu cầu hủy/đổi trả", href: "duyetyeucau.html" },
                 { label: "Báo cáo doanh thu", href: "baocaodoanhthu.html" },
                 { label: "Danh sách hóa đơn", href: "hoadon.html" },
                 { label: "Tồn kho chi nhánh", href: "tonkhoc.html" },
