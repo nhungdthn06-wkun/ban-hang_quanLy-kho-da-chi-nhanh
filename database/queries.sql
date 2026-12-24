@@ -1,7 +1,8 @@
 -- ============================================================================
 -- database/queries.sql  |  DT02 - Truy vấn mẫu cho ứng dụng và báo cáo  |  Lê Trung Phúc
 --
--- Mỗi khối ứng với một màn hình. Ứng dụng Spring Boot (tài khoản dt02_app) dùng đúng các câu này
+-- Mục 0-5: mỗi khối ứng với một màn hình. Mục 6 (cuối file): 20 truy vấn nghiệp vụ độc lập Q01-Q20.
+-- Với mục 0-5, ứng dụng Spring Boot (tài khoản dt02_app) dùng đúng các câu này
 -- với tham số (?) thay cho biến DECLARE bên dưới.
 --
 -- QUY ƯỚC BẮT BUỘC (khớp roles_permissions.sql):
@@ -13,7 +14,7 @@
 --   4. Báo cáo tồn kho chỉ theo SỐ LƯỢNG (không có giá vốn bình quân nên không tính giá trị tồn bằng tiền).
 --
 -- Chạy thử cả file bằng tài khoản quản trị CSDL: file tự EXECUTE AS USER = 'dt02_app' để chạy với đúng
--- quyền của ứng dụng (dòng dưới), cuối file REVERT. Tên đăng nhập, mã kho, mã sản phẩm lấy theo seed của nhóm.
+-- quyền của ứng dụng (dòng dưới), hết mục 5 thì REVERT. Tên đăng nhập, mã kho, mã sản phẩm lấy theo seed của nhóm.
 -- ============================================================================
 SET NOCOUNT ON;
 GO
@@ -224,4 +225,328 @@ GO
 EXEC dbo.usp_PhienLamViec_Dat NULL;
 GO
 REVERT;
+GO
+
+-- ============================================================================ 6. HAI MƯƠI TRUY VẤN NGHIỆP VỤ ĐỘC LẬP (Q01 - Q20)
+-- Mỗi câu chạy độc lập (bôi đen từ dòng -- Qxx đến dấu ; rồi F5) và chỉ ĐỌC dữ liệu.
+-- KHÁC các mục 0-5: phần này đọc thẳng bảng gốc nên chạy bằng tài khoản quản trị CSDL (sau REVERT ở trên);
+-- dt02_app bị DENY các bảng giao dịch nên không chạy được, đúng với thiết kế phân quyền.
+-- (Q01-Q20 ở đây không liên quan tới Q1-Q4 của bộ đo hiệu năng trong database/performance.)
+--
+-- Quy ước "hóa đơn bán hợp lệ": TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA'), giống bộ đo hiệu năng.
+-- "Doanh số" trong phần này là doanh số GỘP theo hóa đơn, CHƯA trừ hàng trả; doanh thu thuần xem vw_DoanhThuNgay.
+--
+--   Kỹ thuật bắt buộc                         | Câu
+--   ------------------------------------------+---------------------------
+--   INNER JOIN nhiều bảng                     | Q01
+--   OUTER JOIN (LEFT / FULL)                  | Q02, Q03, Q04, Q14, Q15
+--   GROUP BY + HAVING                         | Q05, Q06, Q12
+--   GROUP BY ROLLUP                           | Q07
+--   Truy vấn con tương quan                   | Q08, Q09
+--   NOT EXISTS                                | Q10, Q11
+--   Phép chia quan hệ                         | Q11 (NOT EXISTS lồng nhau), Q12 (đếm)
+--   CTE đệ quy                                | Q13, Q14 (trên DanhMucSanPham.MaDanhMucCha), Q15 (sinh lịch)
+--   Window function                           | Q16, Q17, Q18, Q19
+--   PIVOT                                     | Q20
+
+-- Q01. 20 dòng bán hàng gần nhất: bán gì, ở kho / chi nhánh nào, cho ai, ai lập hóa đơn?
+-- Kỹ thuật: INNER JOIN 7 bảng, TOP + ORDER BY
+SELECT TOP (20) h.SoHoaDon, h.NgayLap, cn.TenChiNhanh, k.TenKho, kh.HoTen AS KhachHang, nv.HoTen AS NguoiLap,
+       sp.TenSP, ct.SoLuong, ct.DonGiaBan, ct.ThanhTien
+FROM dbo.HoaDon h
+JOIN dbo.ChiTietHoaDon ct ON ct.MaHoaDon = h.MaHoaDon
+JOIN dbo.SanPham sp       ON sp.MaSP = ct.MaSP
+JOIN dbo.Kho k            ON k.MaKho = h.MaKho
+JOIN dbo.ChiNhanh cn      ON cn.MaChiNhanh = k.MaChiNhanh
+JOIN dbo.KhachHang kh     ON kh.MaKH = h.MaKH
+JOIN dbo.NhanVien nv      ON nv.MaNV = h.NguoiLap
+WHERE h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+ORDER BY h.NgayLap DESC, h.MaHoaDon DESC, ct.MaSP;
+GO
+
+-- Q02. Sản phẩm nào chưa từng xuất hiện trên hóa đơn nào?
+-- Kỹ thuật: LEFT OUTER JOIN + IS NULL
+SELECT sp.MaSP, sp.TenSP, dm.TenDanhMuc
+FROM dbo.SanPham sp
+JOIN dbo.DanhMucSanPham dm     ON dm.MaDanhMuc = sp.MaDanhMuc
+LEFT JOIN dbo.ChiTietHoaDon ct ON ct.MaSP = sp.MaSP
+WHERE ct.MaHoaDon IS NULL
+ORDER BY sp.MaSP;
+GO
+
+-- Q03. Mỗi kho có bao nhiêu phiếu nhập và phiếu xuất khác đã hoàn tất (kho chưa có phiếu vẫn hiện, ghi 0)?
+-- Kỹ thuật: LEFT OUTER JOIN với bảng dẫn xuất đã gom nhóm (tránh nhân đôi dòng khi nối hai bảng con)
+SELECT k.MaKho, k.TenKho, ISNULL(pn.SoPhieu, 0) AS SoPhieuNhap, ISNULL(px.SoPhieu, 0) AS SoPhieuXuatKhac
+FROM dbo.Kho k
+LEFT JOIN (SELECT MaKho, COUNT(*) AS SoPhieu FROM dbo.PhieuNhap
+           WHERE TrangThai = N'HOAN_TAT' GROUP BY MaKho) pn ON pn.MaKho = k.MaKho
+LEFT JOIN (SELECT MaKho, COUNT(*) AS SoPhieu FROM dbo.PhieuXuat
+           WHERE TrangThai = N'HOAN_TAT' GROUP BY MaKho) px ON px.MaKho = k.MaKho
+ORDER BY k.MaKho;
+GO
+
+-- Q04. Đối chiếu số lượng điều chuyển ĐI và ĐẾN của từng kho, kể cả kho chỉ có một chiều.
+-- Kỹ thuật: FULL OUTER JOIN + COALESCE
+SELECT COALESCE(ra.MaKho, vao.MaKho) AS MaKho,
+       ISNULL(ra.SoLuong, 0) AS SoLuongChuyenDi, ISNULL(vao.SoLuong, 0) AS SoLuongChuyenDen,
+       ISNULL(vao.SoLuong, 0) - ISNULL(ra.SoLuong, 0) AS ChenhLechRong
+FROM (SELECT MaKho, -SUM(SoLuongThayDoi) AS SoLuong FROM dbo.GiaoDichTonKho
+      WHERE LoaiGiaoDich = N'DIEU_CHUYEN_RA' GROUP BY MaKho) ra
+FULL OUTER JOIN
+     (SELECT MaKho, SUM(SoLuongThayDoi) AS SoLuong FROM dbo.GiaoDichTonKho
+      WHERE LoaiGiaoDich = N'DIEU_CHUYEN_VAO' GROUP BY MaKho) vao ON vao.MaKho = ra.MaKho
+ORDER BY MaKho;
+GO
+
+-- Q05. Sản phẩm chủ lực: trong 90 ngày qua bán từ 3.000 đơn vị trở lên VÀ đạt doanh số trên 50 tỷ đồng.
+-- Kỹ thuật: GROUP BY + HAVING nhiều điều kiện
+SELECT sp.MaSP, sp.TenSP, COUNT(*) AS SoHoaDon, SUM(ct.SoLuong) AS SoLuongBan, SUM(ct.ThanhTien) AS DoanhSo
+FROM dbo.ChiTietHoaDon ct
+JOIN dbo.HoaDon h   ON h.MaHoaDon = ct.MaHoaDon
+JOIN dbo.SanPham sp ON sp.MaSP = ct.MaSP
+WHERE h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+  AND h.NgayLap >= DATEADD(DAY, -90, CAST(SYSDATETIME() AS DATE))
+GROUP BY sp.MaSP, sp.TenSP
+HAVING SUM(ct.SoLuong) >= 3000 AND SUM(ct.ThanhTien) > 50000000000
+ORDER BY DoanhSo DESC;
+GO
+
+-- Q06. Danh mục nào có doanh số cao hơn mức trung bình của các danh mục có bán hàng?
+-- Kỹ thuật: CTE + GROUP BY + HAVING so sánh với truy vấn con
+WITH BanTheoDanhMuc AS (
+    SELECT sp.MaDanhMuc, ct.ThanhTien
+    FROM dbo.ChiTietHoaDon ct
+    JOIN dbo.HoaDon h   ON h.MaHoaDon = ct.MaHoaDon AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+    JOIN dbo.SanPham sp ON sp.MaSP = ct.MaSP
+)
+SELECT dm.MaDanhMuc, dm.TenDanhMuc, SUM(b.ThanhTien) AS DoanhSo
+FROM BanTheoDanhMuc b
+JOIN dbo.DanhMucSanPham dm ON dm.MaDanhMuc = b.MaDanhMuc
+GROUP BY dm.MaDanhMuc, dm.TenDanhMuc
+HAVING SUM(b.ThanhTien) > (SELECT SUM(ThanhTien) / COUNT(DISTINCT MaDanhMuc) FROM BanTheoDanhMuc)
+ORDER BY DoanhSo DESC;
+GO
+
+-- Q07. Doanh số từng kho, cộng dồn theo chi nhánh và toàn hệ thống trong cùng một bảng.
+-- Kỹ thuật: GROUP BY ROLLUP + GROUPING()
+SELECT CASE WHEN GROUPING(k.MaChiNhanh) = 1 THEN N'TOÀN HỆ THỐNG' ELSE k.MaChiNhanh END AS ChiNhanh,
+       CASE WHEN GROUPING(k.MaChiNhanh) = 1 THEN N''
+            WHEN GROUPING(k.MaKho) = 1 THEN N'Cộng chi nhánh' ELSE k.MaKho END AS Kho,
+       COUNT(*) AS SoHoaDon, SUM(h.TongTien) AS DoanhSo
+FROM dbo.HoaDon h
+JOIN dbo.Kho k ON k.MaKho = h.MaKho
+WHERE h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+GROUP BY ROLLUP (k.MaChiNhanh, k.MaKho)
+ORDER BY GROUPING(k.MaChiNhanh), k.MaChiNhanh, GROUPING(k.MaKho), k.MaKho;
+GO
+
+-- Q08. Sản phẩm nào có giá bán cao hơn giá trung bình của CHÍNH danh mục chứa nó?
+-- Kỹ thuật: truy vấn con tương quan trong WHERE
+SELECT sp.MaSP, sp.TenSP, sp.MaDanhMuc, g.GiaBan
+FROM dbo.SanPham sp
+JOIN dbo.GiaBan g ON g.MaSP = sp.MaSP
+WHERE g.GiaBan > (SELECT AVG(g2.GiaBan)
+                  FROM dbo.SanPham sp2
+                  JOIN dbo.GiaBan g2 ON g2.MaSP = sp2.MaSP
+                  WHERE sp2.MaDanhMuc = sp.MaDanhMuc)          -- phụ thuộc dòng bên ngoài
+ORDER BY sp.MaDanhMuc, g.GiaBan DESC;
+GO
+
+-- Q09. Mỗi khách hàng: lần mua gần nhất, số hóa đơn. Lấy 20 khách lâu chưa quay lại nhất.
+-- Kỹ thuật: truy vấn con tương quan trong SELECT; EXISTS để loại khách chưa từng mua
+SELECT TOP (20) kh.MaKH, kh.HoTen, kh.SoDienThoai,
+       (SELECT MAX(h.NgayLap) FROM dbo.HoaDon h
+        WHERE h.MaKH = kh.MaKH AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')) AS LanMuaCuoi,
+       (SELECT COUNT(*) FROM dbo.HoaDon h
+        WHERE h.MaKH = kh.MaKH AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')) AS SoHoaDon
+FROM dbo.KhachHang kh
+WHERE EXISTS (SELECT 1 FROM dbo.HoaDon h
+              WHERE h.MaKH = kh.MaKH AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA'))
+ORDER BY LanMuaCuoi, kh.MaKH;
+GO
+
+-- Q10. Hàng tồn đọng: sản phẩm còn tồn tại kho nhưng 90 ngày qua kho đó không bán được cái nào.
+-- Kỹ thuật: NOT EXISTS (tương quan theo cả sản phẩm và kho)
+SELECT t.MaKho, t.MaSP, sp.TenSP, t.SoLuongTon
+FROM dbo.TonKho t
+JOIN dbo.SanPham sp ON sp.MaSP = t.MaSP
+WHERE t.SoLuongTon > 0
+  AND NOT EXISTS (SELECT 1 FROM dbo.GiaoDichTonKho g
+                  WHERE g.MaSP = t.MaSP AND g.MaKho = t.MaKho AND g.LoaiGiaoDich = N'BAN_HANG'
+                    AND g.NgayGiaoDich >= DATEADD(DAY, -90, CAST(SYSDATETIME() AS DATE)))
+ORDER BY t.SoLuongTon DESC, t.MaKho, t.MaSP;
+GO
+
+-- Q11. Sản phẩm nào đã bán được ở TẤT CẢ các chi nhánh đang hoạt động?
+-- Kỹ thuật: phép chia quan hệ bằng NOT EXISTS lồng nhau ("không có chi nhánh nào mà sản phẩm chưa bán ở đó")
+SELECT sp.MaSP, sp.TenSP
+FROM dbo.SanPham sp
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.ChiNhanh cn
+    WHERE cn.TrangThai = 1
+      AND NOT EXISTS (
+          SELECT 1 FROM dbo.ChiTietHoaDon ct
+          JOIN dbo.HoaDon h ON h.MaHoaDon = ct.MaHoaDon
+          JOIN dbo.Kho k    ON k.MaKho = h.MaKho
+          WHERE ct.MaSP = sp.MaSP AND k.MaChiNhanh = cn.MaChiNhanh
+            AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')))
+ORDER BY sp.MaSP;
+GO
+
+-- Q12. Trong 7 ngày qua, khách hàng nào đã mua ĐỦ mọi sản phẩm đang kinh doanh thuộc danh mục Laptop?
+-- Kỹ thuật: phép chia quan hệ bằng đếm: GROUP BY + HAVING COUNT(DISTINCT ...) = tổng số sản phẩm cần có
+WITH CanCo AS (
+    SELECT sp.MaSP
+    FROM dbo.SanPham sp
+    JOIN dbo.DanhMucSanPham dm ON dm.MaDanhMuc = sp.MaDanhMuc
+    WHERE dm.TenDanhMuc = N'Laptop' AND sp.TrangThai = 1
+)
+SELECT kh.MaKH, kh.HoTen, COUNT(DISTINCT ct.MaSP) AS SoMauLaptopDaMua
+FROM dbo.KhachHang kh
+JOIN dbo.HoaDon h         ON h.MaKH = kh.MaKH AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+                         AND h.NgayLap >= DATEADD(DAY, -7, CAST(SYSDATETIME() AS DATE))
+JOIN dbo.ChiTietHoaDon ct ON ct.MaHoaDon = h.MaHoaDon
+JOIN CanCo c              ON c.MaSP = ct.MaSP
+GROUP BY kh.MaKH, kh.HoTen
+HAVING COUNT(DISTINCT ct.MaSP) = (SELECT COUNT(*) FROM CanCo)
+ORDER BY kh.MaKH;
+GO
+
+-- Q13. Cây danh mục sản phẩm: cấp, đường dẫn đầy đủ từ gốc của từng danh mục.
+-- Kỹ thuật: CTE ĐỆ QUY trên DanhMucSanPham.MaDanhMucCha (chạy đúng với số cấp bất kỳ)
+WITH CayDanhMuc AS (
+    SELECT MaDanhMuc, TenDanhMuc, MaDanhMucCha, 1 AS Cap,
+           CAST(TenDanhMuc AS NVARCHAR(1000)) AS DuongDan
+    FROM dbo.DanhMucSanPham
+    WHERE MaDanhMucCha IS NULL                                  -- thành viên neo: danh mục gốc
+    UNION ALL
+    SELECT con.MaDanhMuc, con.TenDanhMuc, con.MaDanhMucCha, cha.Cap + 1,
+           CAST(cha.DuongDan + N' > ' + con.TenDanhMuc AS NVARCHAR(1000))
+    FROM dbo.DanhMucSanPham con
+    JOIN CayDanhMuc cha ON cha.MaDanhMuc = con.MaDanhMucCha     -- thành viên đệ quy: danh mục con
+)
+SELECT Cap, REPLICATE(N'    ', Cap - 1) + TenDanhMuc AS CayDanhMuc, MaDanhMuc, MaDanhMucCha, DuongDan
+FROM CayDanhMuc
+ORDER BY DuongDan;
+GO
+
+-- Q14. Doanh số của MỖI danh mục, tính gộp cả mọi danh mục con cháu bên dưới.
+-- Kỹ thuật: CTE ĐỆ QUY sinh cặp (tổ tiên, hậu duệ) + LEFT JOIN + GROUP BY
+WITH ToTien AS (
+    SELECT MaDanhMuc AS MaGoc, MaDanhMuc AS MaHauDue FROM dbo.DanhMucSanPham
+    UNION ALL
+    SELECT t.MaGoc, con.MaDanhMuc
+    FROM ToTien t
+    JOIN dbo.DanhMucSanPham con ON con.MaDanhMucCha = t.MaHauDue
+), BanTheoDanhMuc AS (
+    SELECT sp.MaDanhMuc, SUM(ct.SoLuong) AS SoLuong, SUM(ct.ThanhTien) AS DoanhSo
+    FROM dbo.ChiTietHoaDon ct
+    JOIN dbo.HoaDon h   ON h.MaHoaDon = ct.MaHoaDon AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+    JOIN dbo.SanPham sp ON sp.MaSP = ct.MaSP
+    GROUP BY sp.MaDanhMuc
+)
+SELECT dm.MaDanhMuc, dm.TenDanhMuc, dm.MaDanhMucCha, COUNT(*) - 1 AS SoDanhMucConChau,
+       ISNULL(SUM(b.SoLuong), 0) AS SoLuongBan, ISNULL(SUM(b.DoanhSo), 0) AS DoanhSoGomCaCon
+FROM ToTien t
+JOIN dbo.DanhMucSanPham dm  ON dm.MaDanhMuc = t.MaGoc
+LEFT JOIN BanTheoDanhMuc b  ON b.MaDanhMuc = t.MaHauDue
+GROUP BY dm.MaDanhMuc, dm.TenDanhMuc, dm.MaDanhMucCha
+ORDER BY ISNULL(dm.MaDanhMucCha, dm.MaDanhMuc), dm.MaDanhMucCha, dm.MaDanhMuc;
+GO
+
+-- Q15. Doanh số KHO01 từng ngày trong 14 ngày gần nhất; ngày không bán được vẫn hiện, ghi 0.
+-- Kỹ thuật: CTE đệ quy sinh lịch ngày + LEFT OUTER JOIN (điều kiện lọc đặt ở ON, không đặt ở WHERE)
+WITH Lich AS (
+    SELECT DATEADD(DAY, -13, CAST(SYSDATETIME() AS DATE)) AS Ngay
+    UNION ALL
+    SELECT DATEADD(DAY, 1, Ngay) FROM Lich WHERE Ngay < CAST(SYSDATETIME() AS DATE)
+)
+SELECT l.Ngay, COUNT(h.MaHoaDon) AS SoHoaDon, ISNULL(SUM(h.TongTien), 0) AS DoanhSo
+FROM Lich l
+LEFT JOIN dbo.HoaDon h ON h.NgayLap >= l.Ngay AND h.NgayLap < DATEADD(DAY, 1, l.Ngay)
+                      AND h.MaKho = N'KHO01' AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+GROUP BY l.Ngay
+ORDER BY l.Ngay;
+GO
+
+-- Q16. Ba sản phẩm bán chạy nhất của từng kho (đồng hạng thì lấy cả).
+-- Kỹ thuật: window function DENSE_RANK() OVER (PARTITION BY ... ORDER BY ...)
+WITH BanTheoKho AS (
+    SELECT h.MaKho, ct.MaSP, SUM(ct.SoLuong) AS SoLuongBan
+    FROM dbo.HoaDon h
+    JOIN dbo.ChiTietHoaDon ct ON ct.MaHoaDon = h.MaHoaDon
+    WHERE h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+    GROUP BY h.MaKho, ct.MaSP
+), XepHang AS (
+    SELECT MaKho, MaSP, SoLuongBan,
+           DENSE_RANK() OVER (PARTITION BY MaKho ORDER BY SoLuongBan DESC) AS Hang
+    FROM BanTheoKho
+)
+SELECT x.MaKho, x.Hang, x.MaSP, sp.TenSP, x.SoLuongBan
+FROM XepHang x
+JOIN dbo.SanPham sp ON sp.MaSP = x.MaSP
+WHERE x.Hang <= 3
+ORDER BY x.MaKho, x.Hang, x.MaSP;
+GO
+
+-- Q17. Doanh số từng tháng tăng hay giảm bao nhiêu % so với tháng trước?
+-- (Tháng đầu và tháng hiện tại có thể chưa đủ ngày nên % chỉ để tham khảo.)
+-- Kỹ thuật: window function LAG()
+WITH TheoThang AS (
+    SELECT DATEFROMPARTS(YEAR(NgayLap), MONTH(NgayLap), 1) AS Thang, SUM(TongTien) AS DoanhSo
+    FROM dbo.HoaDon
+    WHERE TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+    GROUP BY DATEFROMPARTS(YEAR(NgayLap), MONTH(NgayLap), 1)
+)
+SELECT Thang, DoanhSo,
+       LAG(DoanhSo) OVER (ORDER BY Thang) AS DoanhSoThangTruoc,
+       CAST(100.0 * (DoanhSo - LAG(DoanhSo) OVER (ORDER BY Thang))
+            / NULLIF(LAG(DoanhSo) OVER (ORDER BY Thang), 0) AS DECIMAL(9,1)) AS PhanTramThayDoi
+FROM TheoThang
+ORDER BY Thang;
+GO
+
+-- Q18. Phân loại ABC: nhóm A tạo 80% doanh số đầu, B là 15% tiếp theo, C là phần còn lại.
+-- Kỹ thuật: window function SUM() OVER (ORDER BY ... ROWS ...) cộng dồn và SUM() OVER () tính tổng
+WITH BanTheoSP AS (
+    SELECT ct.MaSP, SUM(ct.ThanhTien) AS DoanhSo
+    FROM dbo.ChiTietHoaDon ct
+    JOIN dbo.HoaDon h ON h.MaHoaDon = ct.MaHoaDon AND h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')
+    GROUP BY ct.MaSP
+), CongDon AS (
+    SELECT MaSP, DoanhSo, SUM(DoanhSo) OVER () AS Tong,
+           SUM(DoanhSo) OVER (ORDER BY DoanhSo DESC, MaSP ROWS UNBOUNDED PRECEDING) AS LuyKe
+    FROM BanTheoSP
+)
+SELECT c.MaSP, sp.TenSP, c.DoanhSo, CAST(100.0 * c.LuyKe / c.Tong AS DECIMAL(5,1)) AS PhanTramLuyKe,
+       CASE WHEN c.LuyKe - c.DoanhSo < 0.80 * c.Tong THEN N'A'
+            WHEN c.LuyKe - c.DoanhSo < 0.95 * c.Tong THEN N'B' ELSE N'C' END AS Nhom
+FROM CongDon c
+JOIN dbo.SanPham sp ON sp.MaSP = c.MaSP
+ORDER BY c.DoanhSo DESC, c.MaSP;
+GO
+
+-- Q19. Thẻ kho SP002 tại KHO01: 30 giao dịch gần nhất, tồn tự cộng dồn có khớp SoDuSau đã ghi sổ không?
+-- Kỹ thuật: window function SUM() OVER cộng dồn (tính trên TOÀN BỘ sổ trước, lấy 30 dòng cuối sau)
+WITH TheKho AS (
+    SELECT MaGiaoDich, NgayGiaoDich, LoaiGiaoDich, MaChungTu, SoLuongThayDoi, SoDuSau,
+           SUM(SoLuongThayDoi) OVER (ORDER BY NgayGiaoDich, MaGiaoDich ROWS UNBOUNDED PRECEDING) AS TonTinhLai
+    FROM dbo.GiaoDichTonKho
+    WHERE MaSP = N'SP002' AND MaKho = N'KHO01'
+)
+SELECT TOP (30) NgayGiaoDich, LoaiGiaoDich, MaChungTu, SoLuongThayDoi, SoDuSau, TonTinhLai,
+       CASE WHEN SoDuSau = TonTinhLai THEN N'Khớp' ELSE N'LỆCH' END AS DoiChieu
+FROM TheKho
+ORDER BY NgayGiaoDich DESC, MaGiaoDich DESC;
+GO
+
+-- Q20. Doanh số từng tháng, mỗi chi nhánh một cột.
+-- Kỹ thuật: PIVOT
+SELECT Thang, ISNULL([CN01], 0) AS CN01, ISNULL([CN02], 0) AS CN02, ISNULL([CN03], 0) AS CN03
+FROM (SELECT DATEFROMPARTS(YEAR(h.NgayLap), MONTH(h.NgayLap), 1) AS Thang, k.MaChiNhanh, h.TongTien
+      FROM dbo.HoaDon h
+      JOIN dbo.Kho k ON k.MaKho = h.MaKho
+      WHERE h.TrangThai IN (N'HOAN_TAT', N'DA_DOI_TRA')) nguon
+PIVOT (SUM(TongTien) FOR MaChiNhanh IN ([CN01], [CN02], [CN03])) p
+ORDER BY Thang;
 GO
