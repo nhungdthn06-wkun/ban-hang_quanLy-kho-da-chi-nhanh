@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 { label: "Duyệt yêu cầu hủy/đổi trả", href: "duyetyeucau.html" },
                 { label: "Báo cáo doanh thu", href: "baocaodoanhthu.html" },
                 { label: "Danh sách hóa đơn", href: "hoadon.html" },
-                { label: "Tồn kho chi nhánh", href: "tonkhoc.html" },
+                { label: "Tồn kho chi nhánh", href: "tonkhochinhanh.html" },
                 { label: "Tra cứu giá", href: "tracuugia.html" },
                 { label: "Phân công nhân viên", href: "phancong.html" }
             ]
