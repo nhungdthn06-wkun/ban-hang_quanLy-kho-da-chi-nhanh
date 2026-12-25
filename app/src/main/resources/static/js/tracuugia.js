@@ -1,87 +1,81 @@
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
     const searchInput = document.getElementById("priceSearchInput");
-    const tableRows = document.querySelectorAll("#priceTable tbody tr");
+    const dateInput = document.getElementById("priceDateInput");
+    const tbody = document.querySelector("#priceTable tbody");
 
-    searchInput.addEventListener("input", function () {
-        const keyword = searchInput.value.trim().toLowerCase();
-
-        tableRows.forEach(row => {
-            const sku = row.cells[0].textContent.toLowerCase();
-            const productName = row.cells[1].textContent.toLowerCase();
-            const category = row.cells[2].textContent.toLowerCase();
-
-            const isMatch = sku.includes(keyword) || productName.includes(keyword) || category.includes(keyword);
-            row.style.display = isMatch ? "" : "none";
-        });
-    });
-});
-// ================= KÍCH HOẠT TÌM KIẾM & LỌC NGÀY TRANG TRA CỨU GIÁ =================
-document.addEventListener("DOMContentLoaded", function () {
-    const pageTitle = document.querySelector(".page-title, h1")?.textContent.trim();
-    const tableBody = document.querySelector(".data-table tbody");
-    if (!tableBody || pageTitle !== "Tra cứu giá") return;
-
-    const searchInput = document.querySelector('.main-content input[placeholder*="Tìm theo mã"]');
-    const dateInput = document.querySelector('.main-content input[type="date"]');
-    if (!searchInput) return;
-
-    function normalizeText(str) {
-        return (str || "")
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/đ/g, "d")
-            .trim();
+    if (dateInput) {
+        dateInput.value = new Date().toISOString().slice(0, 10);
     }
 
-    function parseVNDate(ddmmyyyy) {
-        const parts = (ddmmyyyy || "").trim().split("/");
-        if (parts.length !== 3) return null;
-        return `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
-    }
+    let rowsData = [];
 
-    function filterPriceTable() {
-        const keyword = normalizeText(searchInput.value);
-        const selectedDate = dateInput?.value || ""; // yyyy-mm-dd
-        const rows = Array.from(tableBody.querySelectorAll("tr")).filter(r => r.id !== "priceEmptyRow");
-
-        let visibleCount = 0;
-
-        rows.forEach(row => {
-            const cells = row.querySelectorAll("td");
-            if (cells.length < 5) return;
-
-            const sku = normalizeText(cells[0].textContent);
-            const name = normalizeText(cells[1].textContent);
-            const category = normalizeText(cells[2].textContent);
-            const effectiveDate = parseVNDate(cells[4].textContent);
-
-            const matchText = !keyword || sku.includes(keyword) || name.includes(keyword) || category.includes(keyword);
-            const matchDate = !selectedDate || !effectiveDate || effectiveDate <= selectedDate;
-
-            if (matchText && matchDate) {
-                row.style.display = "";
-                visibleCount++;
-            } else {
-                row.style.display = "none";
-            }
+    function render() {
+        const keyword = (searchInput.value || "").trim().toLowerCase();
+        const filtered = rowsData.filter(r => {
+            const text = `${r.maSP} ${r.tenSP} ${r.tenDanhMuc}`.toLowerCase();
+            return !keyword || text.includes(keyword);
         });
 
-        let emptyRow = document.getElementById("priceEmptyRow");
-        if (visibleCount === 0) {
-            if (!emptyRow) {
-                emptyRow = document.createElement("tr");
-                emptyRow.id = "priceEmptyRow";
-                emptyRow.innerHTML = `<td colspan="5" style="text-align:center;padding:20px;color:#64748b;">Không tìm thấy sản phẩm khớp với điều kiện tra cứu.</td>`;
-                tableBody.appendChild(emptyRow);
-            }
-        } else if (emptyRow) {
-            emptyRow.remove();
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b;">Không tìm thấy sản phẩm khớp điều kiện.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(r => `
+            <tr class="clickable-row" data-sku="${DT02.esc(r.maSP)}" title="Bấm để tra giá tại ngày đã chọn (Temporal Table)">
+                <td class="fw-medium">${DT02.esc(r.maSP)}</td>
+                <td>${DT02.esc(r.tenSP)}</td>
+                <td>${DT02.esc(r.tenDanhMuc)}</td>
+                <td class="text-right fw-medium">${r.giaBan != null ? Number(r.giaBan).toLocaleString("vi-VN") + " <u>đ</u>" : "Chưa có giá"}</td>
+                <td style="padding-left: 16px;">${r.apDungTu ? DT02.formatDate(r.apDungTu) : "Hiện hành"}</td>
+            </tr>
+        `).join("");
+
+        tbody.querySelectorAll("tr[data-sku]").forEach(tr => {
+            tr.addEventListener("click", async function () {
+                const sku = this.dataset.sku;
+                const dVal = dateInput && dateInput.value ? `${dateInput.value}T23:59:59Z` : new Date().toISOString();
+                try {
+                    const res = await DT02.get(`/api/danh-muc/gia-ban/${encodeURIComponent(sku)}/tai-thoi-diem?atUtc=${encodeURIComponent(dVal)}`);
+                    if (!res || res.length === 0) {
+                        DT02.showToast(`Không có bản ghi giá cho ${sku} tại thời điểm ${dateInput.value}.`, "error");
+                    } else {
+                        const g = res[0];
+                        DT02.showToast(`Giá ${sku} tại ${dateInput.value}: ${DT02.formatMoney(g.GiaBan)} (áp dụng từ ${DT02.formatDate(g.ApDungTuUTC)})`, "success");
+                    }
+                } catch (_) {}
+            });
+        });
+    }
+
+    async function loadPrices() {
+        try {
+            const [spList, dmList, gbList] = await Promise.all([
+                DT02.get("/api/danh-muc/san-pham"),
+                DT02.get("/api/danh-muc/danh-muc-sp"),
+                DT02.get("/api/danh-muc/gia-ban")
+            ]);
+            const dmMap = new Map((dmList || []).map(d => [d.maDanhMuc, d.tenDanhMuc]));
+            const gbMap = new Map((gbList || []).map(g => [g.maSP, g.giaBan]));
+            rowsData = (spList || []).map(sp => ({
+                maSP: sp.maSP,
+                tenSP: sp.tenSP,
+                tenDanhMuc: dmMap.get(sp.maDanhMuc) || ("DM #" + sp.maDanhMuc),
+                giaBan: gbMap.has(sp.maSP) ? gbMap.get(sp.maSP) : null,
+                apDungTu: null
+            }));
+            render();
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="5" style="color:#dc2626; padding:18px;">${DT02.esc(err.message)}</td></tr>`;
         }
     }
 
-    searchInput.addEventListener("input", filterPriceTable);
+    searchInput.addEventListener("input", render);
     if (dateInput) {
-        dateInput.addEventListener("change", filterPriceTable);
+        dateInput.addEventListener("change", () => {
+            DT02.showToast("Bấm vào bất kỳ dòng sản phẩm nào để tra giá chính xác tại ngày đã chọn (Temporal Table).", "success");
+        });
     }
+
+    await loadPrices();
 });

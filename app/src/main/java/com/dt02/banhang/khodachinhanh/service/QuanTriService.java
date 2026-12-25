@@ -53,4 +53,27 @@ public class QuanTriService {
         sessionRunner.executeVoid(() -> jdbcTemplate.update(
                 "UPDATE dbo.ThamSoHeThong SET GiaTri = ? WHERE TenThamSo = ?", giaTri, tenThamSo));
     }
+
+    public void datLaiMatKhau(String tenDangNhap, String matKhauMoi) {
+        String hashMoi = passwordEncoder.encode(matKhauMoi);
+        sessionRunner.executeVoid(() -> jdbcTemplate.update(
+                "UPDATE dbo.TaiKhoan SET MatKhauBam = ? WHERE TenDangNhap = ?", hashMoi, tenDangNhap));
+    }
+
+    public List<Map<String, Object>> dsPhanCong() {
+        return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
+                "SELECT pc.MaNV, nv.HoTen, nv.MaVaiTro, vt.TenVaiTro, pc.MaKho, k.TenKho, "
+                        + "pc.LoaiPhanCong, pc.NgayPhanCong "
+                        + "FROM dbo.PhanCongKho pc "
+                        + "JOIN dbo.NhanVien nv ON nv.MaNV = pc.MaNV "
+                        + "JOIN dbo.VaiTro vt ON vt.MaVaiTro = nv.MaVaiTro "
+                        + "JOIN dbo.Kho k ON k.MaKho = pc.MaKho "
+                        + "ORDER BY pc.MaKho, pc.LoaiPhanCong DESC, nv.MaNV"));
+    }
+
+    public void themPhanCong(int maNV, String maKho, String loaiPhanCong) {
+        sessionRunner.executeVoid(() -> jdbcTemplate.update(
+                "INSERT INTO dbo.PhanCongKho (MaNV, MaKho, LoaiPhanCong) VALUES (?, ?, ?)",
+                maNV, maKho, loaiPhanCong));
+    }
 }

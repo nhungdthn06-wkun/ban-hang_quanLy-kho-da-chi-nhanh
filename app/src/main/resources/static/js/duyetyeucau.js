@@ -1,32 +1,5 @@
-document.addEventListener("DOMContentLoaded", function () {
-    // Dữ liệu chi tiết cho từng mã yêu cầu
-    const requestDetailsData = {
-        "YC-0004": {
-            reason: "Lý do: Sản phẩm lỗi nhà sản xuất",
-            status: "pending",
-            items: [
-                { name: "Tai nghe không dây", soldQty: 1, returnQty: 1 }
-            ]
-        },
-        "YC-0005": {
-            reason: "Lý do: Khách hàng đổi ý trước khi giao hàng",
-            status: "pending",
-            items: [
-                { name: "Áo hoodie xám (M)", soldQty: 2, returnQty: 2 }
-            ]
-        },
-        "YC-0002": {
-            reason: "Lý do: Giao nhầm kích cỡ sản phẩm",
-            status: "approved",
-            items: [
-                { name: "Đồng hồ thông minh", soldQty: 1, returnQty: 1 }
-            ]
-        }
-    };
-
-    let selectedId = "YC-0004";
-
-    const rows = document.querySelectorAll("#requestTable tbody tr");
+document.addEventListener("DOMContentLoaded", async function () {
+    const tbody = document.querySelector("#requestTable tbody");
     const filterTabs = document.querySelectorAll("#requestFilterTabs .filter-tab");
     const detailTitle = document.getElementById("detailTitle");
     const detailReason = document.getElementById("detailReason");
@@ -35,79 +8,127 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnApprove = document.getElementById("btnApproveReq");
     const btnReject = document.getElementById("btnRejectReq");
 
+    let requests = [];
+    let selectedId = null;
+    let currentFilter = "pending";
+
+    function statusKey(trangThai) {
+        if (trangThai === "DA_DUYET") return "approved";
+        if (trangThai === "TU_CHOI") return "rejected";
+        return "pending";
+    }
+
     function renderDetail(id) {
         selectedId = id;
-        const data = requestDetailsData[id];
-        if (!data) return;
+        const req = requests.find(r => r.maYeuCau === id);
+        if (!req) {
+            detailTitle.textContent = "Chọn yêu cầu để xem chi tiết";
+            detailReason.textContent = "";
+            detailItemsBody.innerHTML = `<tr><td colspan="3" style="color:#64748b;">Chưa chọn yêu cầu.</td></tr>`;
+            detailActionButtons.style.display = "none";
+            return;
+        }
 
-        detailTitle.textContent = `Chi tiết ${id}`;
-        detailReason.textContent = data.reason;
-
-        detailItemsBody.innerHTML = data.items.map(item => `
+        detailTitle.textContent = `Chi tiết YC-${String(req.maYeuCau).padStart(4, "0")} (${req.soHoaDon})`;
+        detailReason.textContent = `Lý do: ${req.lyDo || "Không có"} · Kho: ${req.maKho}`;
+        detailItemsBody.innerHTML = req.items.map(item => `
             <tr>
-                <td>${item.name}</td>
-                <td class="text-right">${item.soldQty}</td>
-                <td class="text-right">${item.returnQty}</td>
+                <td>${DT02.esc(item.maSP)}</td>
+                <td class="text-right">${DT02.formatMoney(item.donGiaBan)}</td>
+                <td class="text-right">${DT02.formatNumber(item.soLuongTra)}</td>
             </tr>
         `).join("");
 
-        // Chỉ hiện 2 nút Duyệt / Từ chối khi phiếu đang ở trạng thái Chờ duyệt
-        detailActionButtons.style.display = (data.status === "pending") ? "flex" : "none";
+        detailActionButtons.style.display = (req.trangThai === "CHO_DUYET") ? "flex" : "none";
     }
 
-    // Bấm chọn từng dòng trong bảng
-    rows.forEach(row => {
-        row.addEventListener("click", function () {
-            rows.forEach(r => r.classList.remove("selected-row"));
-            this.classList.add("selected-row");
+    function renderTable() {
+        const filtered = requests.filter(r => currentFilter === "all" || statusKey(r.trangThai) === currentFilter);
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:18px;">Không có yêu cầu nào ở trạng thái này.</td></tr>`;
+            renderDetail(null);
+            return;
+        }
 
-            const id = this.getAttribute("data-id");
-            renderDetail(id);
-        });
-    });
+        if (!filtered.some(r => r.maYeuCau === selectedId)) {
+            selectedId = filtered[0].maYeuCau;
+        }
 
-    // Lọc theo các tab (lưu ý: mặc định hiển thị giống hệt ảnh mẫu)
-    filterTabs.forEach(tab => {
-        tab.addEventListener("click", function () {
-            filterTabs.forEach(t => t.classList.remove("active"));
-            this.classList.add("active");
+        tbody.innerHTML = filtered.map(r => `
+            <tr class="clickable-row ${r.maYeuCau === selectedId ? "selected-row" : ""}" data-id="${r.maYeuCau}">
+                <td class="fw-medium">YC-${String(r.maYeuCau).padStart(4, "0")}</td>
+                <td>${r.loaiYeuCau === "HUY" ? "Hủy đơn" : "Đổi trả"}</td>
+                <td>${DT02.esc(r.soHoaDon)}</td>
+                <td>NV #${r.nguoiYeuCau}</td>
+                <td>${DT02.formatDateShort(r.ngayYeuCau)}</td>
+                <td>${DT02.statusBadge(r.trangThai)}</td>
+            </tr>
+        `).join("");
 
-            const filter = this.getAttribute("data-filter");
-            rows.forEach(row => {
-                const rowStatus = row.getAttribute("data-status");
-                if (filter === "all" || filter === "pending") {
-                    // Tab 'Chờ duyệt' mặc định giữ hiển thị cả danh sách như ảnh mẫu, hoặc lọc đúng trạng thái khi bấm lại
-                    row.style.display = (filter === "all" || rowStatus === "pending" || row.getAttribute("data-id") === "YC-0002") ? "" : "none";
-                } else {
-                    row.style.display = (rowStatus === filter) ? "" : "none";
-                }
+        tbody.querySelectorAll("tr[data-id]").forEach(row => {
+            row.addEventListener("click", function () {
+                tbody.querySelectorAll("tr").forEach(r => r.classList.remove("selected-row"));
+                this.classList.add("selected-row");
+                renderDetail(Number(this.dataset.id));
             });
         });
-    });
-
-    // Xử lý bấm nút Duyệt hoặc Từ chối
-    function updateRequestStatus(newStatus) {
-        const targetRow = document.querySelector(`#requestTable tbody tr[data-id="${selectedId}"]`);
-        if (!targetRow) return;
-
-        requestDetailsData[selectedId].status = newStatus;
-        targetRow.setAttribute("data-status", newStatus);
-
-        const badgeCell = targetRow.cells[5];
-        if (newStatus === "approved") {
-            badgeCell.innerHTML = `<span class="badge badge-success">Đã duyệt</span>`;
-        } else {
-            badgeCell.innerHTML = `<span class="badge badge-danger">Từ chối</span>`;
-        }
 
         renderDetail(selectedId);
     }
 
-    btnApprove.addEventListener("click", function () {
-        updateRequestStatus("approved");
+    async function loadRequests() {
+        try {
+            const rows = await DT02.get("/api/bao-cao/yeu-cau-doi-tra");
+            const map = new Map();
+            (rows || []).forEach(r => {
+                if (!map.has(r.MaYeuCau)) {
+                    map.set(r.MaYeuCau, {
+                        maYeuCau: r.MaYeuCau,
+                        maHoaDon: r.MaHoaDon,
+                        soHoaDon: r.SoHoaDon,
+                        maKho: r.MaKho,
+                        loaiYeuCau: r.LoaiYeuCau,
+                        trangThai: r.TrangThai,
+                        lyDo: r.LyDo,
+                        nguoiYeuCau: r.NguoiYeuCau,
+                        ngayYeuCau: r.NgayYeuCau,
+                        items: []
+                    });
+                }
+                map.get(r.MaYeuCau).items.push({
+                    maSP: r.MaSP,
+                    soLuongTra: r.SoLuongTra,
+                    donGiaBan: r.DonGiaBan,
+                    tienHoan: r.TienHoan
+                });
+            });
+            requests = [...map.values()];
+            renderTable();
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="color:#dc2626; padding:18px;">Lỗi tải yêu cầu: ${DT02.esc(err.message)}</td></tr>`;
+        }
+    }
+
+    filterTabs.forEach(tab => {
+        tab.addEventListener("click", function () {
+            filterTabs.forEach(t => t.classList.remove("active"));
+            this.classList.add("active");
+            currentFilter = this.getAttribute("data-filter");
+            renderTable();
+        });
     });
 
-    btnReject.addEventListener("click", function () {
-        updateRequestStatus("rejected");
-    });
+    async function handleDecision(dongY) {
+        if (!selectedId) return;
+        try {
+            await DT02.post(`/api/ban-hang/yeu-cau-doi-tra/${selectedId}/duyet?dongY=${dongY}`);
+            DT02.showToast(dongY ? "Đã duyệt yêu cầu đổi trả/hủy!" : "Đã từ chối yêu cầu!", "success");
+            await loadRequests();
+        } catch (_) {}
+    }
+
+    btnApprove.addEventListener("click", () => handleDecision(true));
+    btnReject.addEventListener("click", () => handleDecision(false));
+
+    await loadRequests();
 });

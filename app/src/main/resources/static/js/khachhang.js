@@ -1,93 +1,91 @@
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
     const searchInput = document.getElementById("customerSearchInput");
-    const tableBody = document.querySelector("#customerTable tbody");
+    const tbody = document.querySelector("#customerTable tbody");
     const modal = document.getElementById("customerModal");
     const modalTitle = document.getElementById("customerModalTitle");
-    const customerForm = document.getElementById("customerForm");
-
+    const form = document.getElementById("customerForm");
     const nameInput = document.getElementById("custNameInput");
     const phoneInput = document.getElementById("custPhoneInput");
     const emailInput = document.getElementById("custEmailInput");
     const statusSelect = document.getElementById("custStatusSelect");
 
-    let editingRow = null;
-    let nextCustNum = 5;
+    let customers = [];
+    let editingId = null;
 
-    // Tìm kiếm theo tên hoặc số điện thoại
-    searchInput.addEventListener("input", function () {
-        const keyword = searchInput.value.trim().toLowerCase();
-        const rows = tableBody.querySelectorAll("tr");
-        rows.forEach(row => {
-            const name = row.cells[1].textContent.toLowerCase();
-            const phone = row.cells[2].textContent.toLowerCase();
-            row.style.display = (name.includes(keyword) || phone.includes(keyword)) ? "" : "none";
-        });
-    });
-
-    function openModal(row = null) {
-        editingRow = row;
-        if (row) {
-            modalTitle.textContent = `Sửa thông tin ${row.cells[0].textContent}`;
-            nameInput.value = row.cells[1].textContent;
-            phoneInput.value = row.cells[2].textContent;
-            const emailVal = row.cells[3].textContent.trim();
-            emailInput.value = emailVal === "—" ? "" : emailVal;
-            statusSelect.value = row.cells[4].textContent.trim();
-        } else {
-            modalTitle.textContent = "Thêm khách hàng";
-            customerForm.reset();
-            statusSelect.value = "Hoạt động";
-        }
-        modal.classList.add("open");
+    function openModal(kh) {
+        editingId = kh ? kh.maKH : null;
+        modalTitle.textContent = kh ? `Sửa khách hàng KH${String(kh.maKH).padStart(4, "0")}` : "Thêm khách hàng";
+        nameInput.value = kh ? kh.hoTen : "";
+        phoneInput.value = kh ? (kh.soDienThoai || "") : "";
+        emailInput.value = kh ? (kh.email || "") : "";
+        statusSelect.value = (kh && kh.trangThai === false) ? "Đã khóa" : "Hoạt động";
+        modal.classList.add("show");
     }
 
-    function closeModal() {
-        modal.classList.remove("open");
-        editingRow = null;
+    function closeModal() { modal.classList.remove("show"); }
+
+    function render() {
+        const kw = (searchInput.value || "").trim().toLowerCase();
+        const filtered = customers.filter(k => {
+            const text = `KH${k.maKH} ${k.hoTen || ""} ${k.soDienThoai || ""} ${k.email || ""}`.toLowerCase();
+            return !kw || text.includes(kw);
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:18px;">Không tìm thấy khách hàng.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(k => {
+            const active = k.trangThai !== false;
+            return `
+                <tr>
+                    <td class="fw-medium">KH${String(k.maKH).padStart(4, "0")}</td>
+                    <td>${DT02.esc(k.hoTen)}</td>
+                    <td>${DT02.esc(k.soDienThoai || "—")}</td>
+                    <td>${DT02.esc(k.email || "—")}</td>
+                    <td>${active ? '<span class="badge badge-success">Hoạt động</span>' : '<span class="badge badge-danger">Đã khóa</span>'}</td>
+                    <td class="text-right"><a href="javascript:void(0)" class="link-action btn-edit-customer" data-id="${k.maKH}">Sửa</a></td>
+                </tr>
+            `;
+        }).join("");
+
+        tbody.querySelectorAll(".btn-edit-customer").forEach(a => a.addEventListener("click", () => {
+            const kh = customers.find(x => String(x.maKH) === a.dataset.id);
+            if (kh) openModal(kh);
+        }));
+    }
+
+    async function load() {
+        try {
+            customers = await DT02.get("/api/danh-muc/khach-hang");
+            render();
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="color:#dc2626; padding:18px;">${DT02.esc(err.message)}</td></tr>`;
+        }
     }
 
     document.getElementById("btnOpenAddCustomer").addEventListener("click", () => openModal(null));
     document.getElementById("btnCloseCustomerModal").addEventListener("click", closeModal);
     document.getElementById("btnCancelCustomerModal").addEventListener("click", closeModal);
+    searchInput.addEventListener("input", render);
 
-    // Bấm nút "Sửa" trên từng dòng
-    tableBody.addEventListener("click", function (e) {
-        if (e.target.classList.contains("btn-edit-customer")) {
-            const row = e.target.closest("tr");
-            openModal(row);
-        }
-    });
-
-    // Lưu thêm mới hoặc cập nhật
-    customerForm.addEventListener("submit", function (e) {
+    form.addEventListener("submit", async function (e) {
         e.preventDefault();
-        const name = nameInput.value.trim();
-        const phone = phoneInput.value.trim();
-        const email = emailInput.value.trim() || "—";
-        const status = statusSelect.value;
-        const badgeHtml = status === "Hoạt động"
-            ? `<span class="badge badge-success">Hoạt động</span>`
-            : `<span class="badge badge-danger">Đã khóa</span>`;
-
-        if (editingRow) {
-            editingRow.cells[1].textContent = name;
-            editingRow.cells[2].textContent = phone;
-            editingRow.cells[3].textContent = email;
-            editingRow.cells[4].innerHTML = badgeHtml;
-        } else {
-            const newCode = `KH000${nextCustNum}`;
-            nextCustNum += 1;
-            const newRow = document.createElement("tr");
-            newRow.innerHTML = `
-                <td class="fw-medium">${newCode}</td>
-                <td>${name}</td>
-                <td>${phone}</td>
-                <td>${email}</td>
-                <td>${badgeHtml}</td>
-                <td class="text-right"><a href="javascript:void(0)" class="link-action btn-edit-customer">Sửa</a></td>
-            `;
-            tableBody.appendChild(newRow);
-        }
-        closeModal();
+        const payload = {
+            maKH: editingId,
+            hoTen: nameInput.value.trim(),
+            soDienThoai: phoneInput.value.trim() || null,
+            email: emailInput.value.trim() || null,
+            trangThai: statusSelect.value === "Hoạt động"
+        };
+        try {
+            await DT02.post("/api/danh-muc/khach-hang", payload);
+            DT02.showToast("Đã lưu thông tin khách hàng!", "success");
+            closeModal();
+            await load();
+        } catch (_) {}
     });
+
+    await load();
 });

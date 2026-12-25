@@ -47,6 +47,10 @@ public class DanhMucController {
     @Operation(summary = "Danh sách chi nhánh (JPA)")
     public List<ChiNhanh> dsChiNhanh() { return service.dsChiNhanh(); }
 
+    @PostMapping("/chi-nhanh")
+    @Operation(summary = "Thêm/cập nhật chi nhánh (chỉ QUAN_TRI)")
+    public ChiNhanh luuChiNhanh(@RequestBody ChiNhanh cn) { return service.luuChiNhanh(cn); }
+
     @GetMapping("/kho")
     @Operation(summary = "Danh sách kho theo chi nhánh (JPA)")
     public List<Kho> dsKho(@RequestParam(required = false) String maChiNhanh) { return service.dsKho(maChiNhanh); }
@@ -54,6 +58,10 @@ public class DanhMucController {
     @GetMapping("/danh-muc-sp")
     @Operation(summary = "Danh mục sản phẩm dạng cây (JPA)")
     public List<DanhMucSanPham> dsDanhMuc() { return service.dsDanhMuc(); }
+
+    @GetMapping("/don-vi-tinh")
+    @Operation(summary = "Danh sách đơn vị tính")
+    public List<Map<String, Object>> dsDonViTinh() { return service.dsDonViTinh(); }
 
     @GetMapping("/san-pham")
     @Operation(summary = "Danh sách / tìm kiếm sản phẩm (JPA)")
@@ -66,6 +74,10 @@ public class DanhMucController {
     @GetMapping("/nha-cung-cap")
     @Operation(summary = "Danh sách nhà cung cấp (JPA)")
     public List<NhaCungCap> dsNcc() { return service.dsNhaCungCap(); }
+
+    @PostMapping("/nha-cung-cap")
+    @Operation(summary = "Thêm/cập nhật nhà cung cấp (chỉ QUAN_TRI)")
+    public NhaCungCap luuNcc(@RequestBody NhaCungCap ncc) { return service.luuNhaCungCap(ncc); }
 
     @GetMapping("/khach-hang")
     @Operation(summary = "Danh sách / tìm khách hàng theo SĐT (JPA)")
@@ -93,5 +105,11 @@ public class DanhMucController {
             @RequestParam(required = false) Instant atUtc
     ) {
         return service.traGiaTaiThoiDiem(maSP, atUtc);
+    }
+
+    @GetMapping("/gia-ban/{maSP}/lich-su")
+    @Operation(summary = "Toàn bộ lịch sử biến động giá bán từ Temporal Table (FOR SYSTEM_TIME ALL)")
+    public List<Map<String, Object>> lichSuGia(@PathVariable String maSP) {
+        return service.lichSuGiaBan(maSP);
     }
 }

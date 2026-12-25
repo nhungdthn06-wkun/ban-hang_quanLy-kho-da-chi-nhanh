@@ -63,10 +63,15 @@ public class DanhMucService {
     }
 
     public List<ChiNhanh> dsChiNhanh() { return chiNhanhRepo.findAll(); }
+    public ChiNhanh luuChiNhanh(ChiNhanh cn) { return sessionRunner.execute(() -> chiNhanhRepo.save(cn)); }
     public List<Kho> dsKho(String maChiNhanh) {
         return (maChiNhanh == null || maChiNhanh.isBlank()) ? khoRepo.findAll() : khoRepo.findByMaChiNhanh(maChiNhanh);
     }
     public List<DanhMucSanPham> dsDanhMuc() { return danhMucRepo.findAll(); }
+    public List<Map<String, Object>> dsDonViTinh() {
+        return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
+                "SELECT MaDVT, TenDVT FROM dbo.DonViTinh ORDER BY MaDVT"));
+    }
     public List<SanPham> dsSanPham(String tuKhoa) {
         return (tuKhoa == null || tuKhoa.isBlank()) ? sanPhamRepo.findAll() : sanPhamRepo.findByTenSPContainingIgnoreCase(tuKhoa);
     }
@@ -74,6 +79,7 @@ public class DanhMucService {
         return sessionRunner.execute(() -> sanPhamRepo.save(sp));
     }
     public List<NhaCungCap> dsNhaCungCap() { return nccRepo.findAll(); }
+    public NhaCungCap luuNhaCungCap(NhaCungCap ncc) { return sessionRunner.execute(() -> nccRepo.save(ncc)); }
     public List<KhachHang> dsKhachHang(String sdt) {
         return (sdt == null || sdt.isBlank()) ? khachHangRepo.findAll() : khachHangRepo.findBySoDienThoai(sdt);
     }
@@ -96,5 +102,15 @@ public class DanhMucService {
         return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
                 "SELECT MaSP, GiaBan, NguoiCapNhat, ApDungTuUTC, ApDungDenUTC FROM dbo.fn_GiaTaiThoiDiem(?, ?)",
                 maSP, utcDateTime));
+    }
+
+    public List<Map<String, Object>> lichSuGiaBan(String maSP) {
+        return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
+                "SELECT g.MaSP, g.GiaBan, g.NguoiCapNhat, nv.HoTen AS TenNguoiCapNhat, "
+                        + "g.SysStartTime AS ApDungTuUTC, g.SysEndTime AS ApDungDenUTC "
+                        + "FROM dbo.GiaBan FOR SYSTEM_TIME ALL g "
+                        + "LEFT JOIN dbo.NhanVien nv ON nv.MaNV = g.NguoiCapNhat "
+                        + "WHERE g.MaSP = ? ORDER BY g.SysStartTime DESC",
+                maSP));
     }
 }

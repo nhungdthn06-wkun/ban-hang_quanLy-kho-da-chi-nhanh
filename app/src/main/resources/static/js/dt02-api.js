@@ -4,6 +4,8 @@
  * va hien thong bao toast gon gang.
  */
 window.DT02 = (function () {
+    let cachedMe = null;
+
     async function request(method, url, body) {
         const opts = {
             method,
@@ -58,16 +60,93 @@ window.DT02 = (function () {
         if (!res.ok) {
             throw new Error(data.message || "Đăng nhập thất bại.");
         }
+        cachedMe = null;
         return data;
     }
 
     async function logout() {
+        cachedMe = null;
         await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
         window.location.href = "/login.html";
     }
 
+    async function me(forceRefresh = false) {
+        if (!forceRefresh && cachedMe) return cachedMe;
+        cachedMe = await request("GET", "/api/auth/me");
+        return cachedMe;
+    }
+
+    function esc(str) {
+        return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
     function formatMoney(value) {
         return Number(value || 0).toLocaleString("vi-VN") + " đ";
+    }
+
+    function formatNumber(value) {
+        const num = Number(value || 0);
+        return Number.isInteger(num) ? num.toLocaleString("vi-VN") : num.toLocaleString("vi-VN", { maximumFractionDigits: 3 });
+    }
+
+    function formatDate(iso) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const yyyy = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mi = String(d.getMinutes()).padStart(2, "0");
+        return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+    }
+
+    function formatDateShort(iso) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mi = String(d.getMinutes()).padStart(2, "0");
+        return `${dd}/${mm} ${hh}:${mi}`;
+    }
+
+    function initials(name) {
+        const parts = String(name || "?").trim().split(/\s+/);
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function paymentLabel(code) {
+        switch (String(code || "").toUpperCase()) {
+            case "TIEN_MAT": return "Tiền mặt";
+            case "CHUYEN_KHOAN": return "Chuyển khoản";
+            case "THE": return "Thẻ";
+            default: return code || "—";
+        }
+    }
+
+    function statusBadge(status) {
+        const s = String(status || "").toUpperCase();
+        const map = {
+            NHAP: ["Nháp", "badge-neutral"],
+            CHO_DUYET: ["Chờ duyệt", "badge-warning"],
+            DA_DUYET: ["Đã duyệt", "badge-success"],
+            TU_CHOI: ["Từ chối", "badge-danger"],
+            DA_HUY: ["Đã hủy", "badge-danger"],
+            DANG_VAN_CHUYEN: ["Đang vận chuyển", "badge-warning"],
+            HOAN_TAT: ["Hoàn tất", "badge-success"],
+            DA_THANH_TOAN: ["Hoàn tất", "badge-success"],
+            DOI_TRA_MOT_PHAN: ["Đổi trả một phần", "badge-warning"],
+            DA_DOI_TRA: ["Đã đổi trả", "badge-info"]
+        };
+        const [label, cls] = map[s] || [status || "—", "badge-neutral"];
+        return `<span class="badge ${cls}">${esc(label)}</span>`;
     }
 
     function showToast(message, type = "success") {
@@ -95,10 +174,17 @@ window.DT02 = (function () {
         post: (url, body) => request("POST", url, body),
         put: (url, body) => request("PUT", url, body),
         del: (url) => request("DELETE", url),
-        me: () => request("GET", "/api/auth/me"),
+        me,
         login,
         logout,
+        esc,
         formatMoney,
+        formatNumber,
+        formatDate,
+        formatDateShort,
+        initials,
+        paymentLabel,
+        statusBadge,
         showToast
     };
 })();

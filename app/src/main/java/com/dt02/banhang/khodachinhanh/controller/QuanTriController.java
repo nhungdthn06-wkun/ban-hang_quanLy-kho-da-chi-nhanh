@@ -63,4 +63,26 @@ public class QuanTriController {
         service.capNhatThamSo(tenThamSo, req.giaTri());
         return Map.of("message", "Đã cập nhật tham số", "tenThamSo", tenThamSo, "giaTri", req.giaTri());
     }
+
+    @PutMapping("/tai-khoan/{tenDangNhap}/mat-khau")
+    @Operation(summary = "Admin đặt lại mật khẩu tài khoản (BCrypt)")
+    public Map<String, Object> datLaiMatKhau(@PathVariable String tenDangNhap, @Valid @RequestBody DoiMatKhauReq req) {
+        service.datLaiMatKhau(tenDangNhap, req.matKhauMoi());
+        return Map.of("message", "Đã đặt lại mật khẩu cho " + tenDangNhap);
+    }
+
+    public record PhanCongReq(int maNV, @NotBlank String maKho, @NotBlank String loaiPhanCong) {}
+
+    @GetMapping("/phan-cong")
+    @Operation(summary = "Danh sách phân công nhân viên theo kho")
+    public List<Map<String, Object>> dsPhanCong() {
+        return service.dsPhanCong();
+    }
+
+    @PostMapping("/phan-cong")
+    @Operation(summary = "Thêm phân công kho cho nhân viên (kiểm soát bởi trg_PhanCongKho_KiemTra)")
+    public Map<String, Object> themPhanCong(@Valid @RequestBody PhanCongReq req) {
+        service.themPhanCong(req.maNV(), req.maKho(), req.loaiPhanCong());
+        return Map.of("message", "Đã lưu phân công kho thành công");
+    }
 }
