@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sản phẩm - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN TRỊ VIÊN -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN TRỊ VIÊN</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="nguoidung.html" class="nav-link">Người dùng và tài khoản</a></li>
+                <li class="nav-item"><a href="giaban.html" class="nav-link">Giá bán</a></li>
+                <li class="nav-item"><a href="sanpham.html" class="nav-link active">Sản phẩm</a></li>
+                <li class="nav-item"><a href="chinhanhkho.html" class="nav-link">Chi nhánh và kho</a></li>
+                <li class="nav-item"><a href="baocaodoanhthuadmin.html" class="nav-link">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="nhacungcap.html" class="nav-link">Nhà cung cấp</a></li>
+                <li class="nav-item"><a href="thamsohethong.html" class="nav-link">Tham số hệ thống</a></li>
+                <li class="nav-item"><a href="nhatkyhoatdong.html" class="nav-link">Nhật ký hoạt động</a></li>
+                <li class="nav-item"><a href="saoluuphuchoi.html" class="nav-link">Sao lưu và phục hồi</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">AD</div>
+                <div class="user-details">
+                    <div class="user-name">Admin hệ thống</div>
+                    <div class="user-role">Quản trị viên</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Sản phẩm</h1>
+                <p>Thêm, sửa, khóa sản phẩm. Không xóa sản phẩm đã phát sinh giao dịch.</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button type="button" id="btnOpenAddProduct" class="btn-primary">Thêm sản phẩm</button>
+            </div>
+        </div>
+
+        <!-- Khung bảng danh sách sản phẩm -->
+        <div class="card">
+            <div class="table-toolbar">
+                <input type="text" id="productSearchInput" class="search-input-box" placeholder="Tìm mã hoặc tên">
+                <select id="productCategoryFilter" class="compact-select">
+                    <option value="all" selected>Tất cả hạng mục</option>
+                    <option value="Điện tử">Điện tử</option>
+                    <option value="Thời trang">Thời trang</option>
+                    <option value="Phụ kiện">Phụ kiện</option>
+                </select>
+            </div>
+
+            <table class="data-table" id="productsTable">
+                <thead>
+                    <tr>
+                        <th>Mã SKU</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Hạng mục</th>
+                        <th>Đơn vị</th>
+                        <th>Trạng thái</th>
+                        <th class="text-right"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-medium">SKU0012</td>
+                        <td>Tai nghe không dây</td>
+                        <td>Điện tử</td>
+                        <td>Cái</td>
+                        <td><span class="badge badge-success">Đang bán</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-product">Sửa</a> ·
+                            <a href="javascript:void(0)" class="link-action btn-lock-product">Khóa</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">SKU0047</td>
+                        <td>Áo hoodie xám (M)</td>
+                        <td>Thời trang</td>
+                        <td>Cái</td>
+                        <td><span class="badge badge-success">Đang bán</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-edit-product">Sửa</a> ·
+                            <a href="javascript:void(0)" class="link-action btn-lock-product">Khóa</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">SKU0093</td>
+                        <td>Cần gạt chuột</td>
+                        <td>Phụ kiện</td>
+                        <td>Cái</td>
+                        <td><span class="badge badge-danger">Đã khóa</span></td>
+                        <td class="text-right">
+                            <a href="javascript:void(0)" class="link-action btn-unlock-product">Mở khóa</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- MODAL THÊM / SỬA SẢN PHẨM -->
+    <div class="modal-backdrop" id="productModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="card-title" id="productModalTitle">Thêm sản phẩm</div>
+                <button type="button" class="modal-close" id="btnCloseProductModal">&times;</button>
+            </div>
+            <form id="productForm" class="modal-form-stack">
+                <div class="filter-field">
+                    <label for="prodSkuInput">Mã SKU</label>
+                    <input type="text" id="prodSkuInput" class="form-control" placeholder="Ví dụ: SKU0107" required>
+                </div>
+                <div class="filter-field">
+                    <label for="prodNameInput">Tên sản phẩm</label>
+                    <input type="text" id="prodNameInput" class="form-control" required>
+                </div>
+                <div class="filter-field">
+                    <label for="prodCategorySelect">Hạng mục</label>
+                    <select id="prodCategorySelect" class="form-control">
+                        <option value="Điện tử">Điện tử</option>
+                        <option value="Thời trang">Thời trang</option>
+                        <option value="Phụ kiện">Phụ kiện</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="prodUnitSelect">Đơn vị tính</label>
+                    <select id="prodUnitSelect" class="form-control">
+                        <option value="Cái">Cái</option>
+                        <option value="Hộp">Hộp</option>
+                        <option value="Kg">Kg</option>
+                    </select>
+                </div>
+                <div class="card-footer-actions" style="margin-top: 8px; gap: 8px;">
+                    <button type="button" class="btn-outline" id="btnCancelProductModal">Hủy</button>
+                    <button type="submit" class="btn-primary">Lưu sản phẩm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/dt02-api.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/sanpham.js"></script>
+</body>
+</html>

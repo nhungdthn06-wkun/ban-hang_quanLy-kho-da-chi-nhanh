@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tồn kho và cảnh báo - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN LÝ KHO -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN LÝ KHO</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="duyetphieu.html" class="nav-link">Duyệt phiếu</a></li>
+                <li class="nav-item"><a href="tonkhovagiatri.html" class="nav-link active">Tồn kho &amp; cảnh báo</a></li>
+                <li class="nav-item"><a href="duyetkiemke.html" class="nav-link">Kiểm kê</a></li>
+                <li class="nav-item"><a href="dieuchuyenkhoql.html" class="nav-link">Điều chuyển kho</a></li>
+                <li class="nav-item"><a href="lichsugiaodich.html" class="nav-link">Lịch sử giao dịch</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">TB</div>
+                <div class="user-details">
+                    <div class="user-name">Đang tải...</div>
+                    <div class="user-role">Quản lý kho</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Tồn kho &amp; cảnh báo (theo số lượng)</h1>
+                <p>Dữ liệu trực tiếp từ <code>vw_TonKhoChiTiet</code> &amp; <code>vw_CanhBaoSapHet</code> (tự lọc phạm vi kho BR09, không dùng giá vốn)</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+            </div>
+        </div>
+
+        <!-- 4 Thẻ KPI (theo số lượng) -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Tổng số lượng tồn</div>
+                <div class="kpi-value" id="kpiTotalQty">--</div>
+                <div class="kpi-trend">Trong phạm vi kho</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Số dòng SKU còn hàng</div>
+                <div class="kpi-value" id="kpiSkuCount">--</div>
+                <div class="kpi-trend">SoLuongTon &gt; 0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Dưới ngưỡng cảnh báo</div>
+                <div class="kpi-value" id="kpiLowCount">--</div>
+                <div class="kpi-trend text-red">Ngưỡng NGUONG_CANH_BAO_TON</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Hết hàng</div>
+                <div class="kpi-value" id="kpiZeroCount">--</div>
+                <div class="kpi-trend">Cần nhập bổ sung</div>
+            </div>
+        </div>
+
+        <!-- Bảng tồn kho thực tế theo số lượng -->
+        <div class="card" style="margin-bottom: 0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap;">
+                <div class="card-title">Danh sách tồn kho hiện tại</div>
+                <input type="text" class="form-control" style="max-width:280px;" placeholder="Tìm mã SP, tên SP hoặc mã kho...">
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Kho</th>
+                        <th>Mã SP</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th>ĐVT</th>
+                        <th class="text-right">Số lượng tồn</th>
+                        <th style="padding-left: 12px;">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody id="tonKhoQtyTbody">
+                    <tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">Đang tải dữ liệu tồn kho từ SQL Server...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="/js/dt02-api.js"></script>
+    <script src="/js/main.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async function () {
+            const tbody = document.getElementById("tonKhoQtyTbody");
+            if (!window.DT02) return;
+            try {
+                const [rows, warnings] = await Promise.all([
+                    DT02.get("/api/bao-cao/ton-kho"),
+                    DT02.get("/api/bao-cao/canh-bao-sap-het")
+                ]);
+                const totalQty = rows.reduce((s, r) => s + Number(r.SoLuongTon || 0), 0);
+                const skuInStock = rows.filter(r => Number(r.SoLuongTon || 0) > 0).length;
+                const zeroCount = rows.filter(r => Number(r.SoLuongTon || 0) <= 0).length;
+
+                document.getElementById("kpiTotalQty").textContent = totalQty.toLocaleString("vi-VN");
+                document.getElementById("kpiSkuCount").textContent = skuInStock;
+                document.getElementById("kpiLowCount").textContent = warnings.length + " dòng";
+                document.getElementById("kpiZeroCount").textContent = zeroCount + " dòng";
+
+                if (!rows.length) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">Không có dữ liệu tồn kho trong phạm vi của bạn.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = rows.map(r => {
+                    const sl = Number(r.SoLuongTon || 0);
+                    const badge = sl <= 0
+                        ? `<span class="badge badge-danger">Hết hàng</span>`
+                        : sl <= 10
+                            ? `<span class="badge badge-danger">Sắp hết</span>`
+                            : `<span class="badge badge-success">Còn hàng</span>`;
+                    return `<tr>
+                        <td class="fw-medium">${r.MaKho}</td>
+                        <td class="fw-medium">${r.MaSP}</td>
+                        <td>${r.TenSP}</td>
+                        <td>${r.TenDanhMuc || ""}</td>
+                        <td>${r.TenDVT || ""}</td>
+                        <td class="text-right fw-medium">${sl.toLocaleString("vi-VN")}</td>
+                        <td style="padding-left:12px;">${badge}</td>
+                    </tr>`;
+                }).join("");
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:#b91c1c;">${e.message}</td></tr>`;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lập hóa đơn - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR NHÂN VIÊN BÁN HÀNG -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">NHÂN VIÊN BÁN HÀNG</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="laphoadon.html" class="nav-link active">Lập hóa đơn</a></li>
+                <li class="nav-item"><a href="tracuugiavaton.html" class="nav-link">Tra cứu giá và tồn</a></li>
+                <li class="nav-item"><a href="hoadondalap.html" class="nav-link">Hóa đơn đã lập</a></li>
+                <li class="nav-item"><a href="doitrahuydon.html" class="nav-link">Đổi trả, hủy đơn</a></li>
+                <li class="nav-item"><a href="khachhang.html" class="nav-link">Khách hàng</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">PD</div>
+                <div class="user-details">
+                    <div class="user-name">Phạm Thu D</div>
+                    <div class="user-role">Kho: Hà Nội 1</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="pos-layout">
+            <!-- CỘT TRÁI: CHỌN SẢN PHẨM -->
+            <div>
+                <div class="page-header">
+                    <div class="page-title-group">
+                        <h1>Lập hóa đơn</h1>
+                    </div>
+                    <div class="header-actions">
+                        <input type="text" id="posProductSearch" class="search-input-box" style="width: 240px;" placeholder="Tìm theo mã hoặc tên sản phẩm">
+                        <button class="icon-btn" title="Thông báo">
+                            <span class="notif-dot"></span>
+                            🔔
+                        </button>
+                        <button class="icon-btn" title="Trợ giúp">?</button>
+                        <button class="icon-btn" title="Giao diện tối">☾</button>
+                    </div>
+                </div>
+
+                <!-- Thanh lọc hạng mục & Doanh thu hôm nay -->
+                <div class="pos-toolbar-row">
+                    <div class="filter-tabs" id="posCategoryTabs">
+                        <button type="button" class="filter-tab active" data-cat="all">Tất cả</button>
+                        <button type="button" class="filter-tab" data-cat="Điện tử">Điện tử</button>
+                        <button type="button" class="filter-tab" data-cat="Thời trang">Thời trang</button>
+                        <button type="button" class="filter-tab" data-cat="Gia dụng">Gia dụng</button>
+                        <button type="button" class="filter-tab" data-cat="Phụ kiện">Phụ kiện</button>
+                    </div>
+                    <div class="today-revenue-text">
+                        Doanh thu của tôi hôm nay: <strong id="myTodayRevenue">3.420.000 <u>đ</u></strong>
+                    </div>
+                </div>
+
+                <!-- Lưới thẻ sản phẩm -->
+                <div class="product-grid" id="posProductGrid">
+                    <div class="product-card" data-cat="Điện tử" data-sku="SKU0012" data-name="Tai nghe không dây" data-price="890000">
+                        <div>
+                            <div class="product-img-placeholder">Ảnh sản phẩm</div>
+                            <div class="product-name">Tai nghe không dây</div>
+                            <div class="product-meta">Điện tử · SKU0012 · Còn 5 · <span class="text-red">Sắp hết</span></div>
+                            <div class="product-price">890.000 <u>đ</u></div>
+                        </div>
+                        <button type="button" class="btn-primary w-100 btn-add-cart">Thêm vào hóa đơn</button>
+                    </div>
+
+                    <div class="product-card" data-cat="Thời trang" data-sku="SKU0047" data-name="Áo hoodie xám (M)" data-price="420000">
+                        <div>
+                            <div class="product-img-placeholder">Ảnh sản phẩm</div>
+                            <div class="product-name">Áo hoodie xám (M)</div>
+                            <div class="product-meta">Thời trang · SKU0047 · Còn 3 · <span class="text-red">Sắp hết</span></div>
+                            <div class="product-price">420.000 <u>đ</u></div>
+                        </div>
+                        <button type="button" class="btn-primary w-100 btn-add-cart">Thêm vào hóa đơn</button>
+                    </div>
+
+                    <div class="product-card" data-cat="Điện tử" data-sku="SKU0081" data-name="Đồng hồ thông minh" data-price="2350000">
+                        <div>
+                            <div class="product-img-placeholder">Ảnh sản phẩm</div>
+                            <div class="product-name">Đồng hồ thông minh</div>
+                            <div class="product-meta">Điện tử · SKU0081 · Còn 8 · <span class="text-orange">Sắp hết</span></div>
+                            <div class="product-price">2.350.000 <u>đ</u></div>
+                        </div>
+                        <button type="button" class="btn-primary w-100 btn-add-cart">Thêm vào hóa đơn</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI: HÓA ĐƠN MỚI -->
+            <div class="pos-cart-panel">
+                <div>
+                    <div class="cart-header">
+                        <div class="card-title">Hóa đơn mới</div>
+                        <span class="cart-code" id="cartInvoiceCode">HD-000146</span>
+                    </div>
+
+                    <div class="filter-field" style="min-width: auto;">
+                        <label for="posCustomerSelect">Khách hàng</label>
+                        <select id="posCustomerSelect" class="form-control">
+                            <option value="Nguyễn Minh Anh">Nguyễn Minh Anh (0912 xxx 345)</option>
+                            <option value="Trần Bảo Ngọc">Trần Bảo Ngọc (0938 221 xxx)</option>
+                            <option value="Lê Quốc Huy">Lê Quốc Huy (0977 804 xxx)</option>
+                            <option value="Khách lẻ">Khách lẻ</option>
+                        </select>
+                    </div>
+
+                    <div class="cart-items-list" id="posCartList">
+                        <div class="cart-item-row">
+                            <span>Tai nghe không dây × 1</span>
+                            <span class="cart-item-price">890.000 <u>đ</u></span>
+                        </div>
+                        <div class="cart-item-row">
+                            <span>Áo hoodie xám (M) × 2</span>
+                            <span class="cart-item-price">840.000 <u>đ</u></span>
+                        </div>
+                    </div>
+
+                    <div class="cart-total-row">
+                        <span class="cart-total-label">Tổng cộng</span>
+                        <span class="cart-total-value" id="posCartTotal">1.730.000 <u>đ</u></span>
+                    </div>
+
+                    <div class="filter-field" style="min-width: auto;">
+                        <label for="posPaymentMethod">Hình thức thanh toán</label>
+                        <select id="posPaymentMethod" class="form-control">
+                            <option value="Tiền mặt" selected>Tiền mặt</option>
+                            <option value="Chuyển khoản">Chuyển khoản</option>
+                            <option value="Thẻ">Thẻ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="button" id="btnCheckoutPos" class="btn-success w-100" style="height: 40px;">
+                    Thanh toán và in hóa đơn
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/dt02-api.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/laphoadon.js"></script>
+</body>
+</html>
