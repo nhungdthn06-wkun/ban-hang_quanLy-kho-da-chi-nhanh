@@ -1,0 +1,96 @@
+TuNgayThang DenNgayThang TuNgayTuan DenNgayTuan TuNgayLichSu
+----------- ------------ ---------- ----------- ------------
+2026-11-01 2026-12-01 2026-11-15 2026-11-22 2026-09-22
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 8 ms, elapsed time = 8 ms.
+Table '#ThamSo_____________________________________________________________________________________________________________000000000014'. Scan count 5, logical reads 5, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 5 ms.
+Table 'HoaDon'. Scan count 1, logical reads 9, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 1 ms.
+Table '#DoLuong____________________________________________________________________________________________________________000000000015'. Scan count 0, logical reads 1, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 5 ms.
+SQL Server parse and compile time: 
+   CPU time = 9 ms, elapsed time = 9 ms.
+Table 'Workfile'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'HoaDon'. Scan count 1, logical reads 251, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'ChiTietHoaDon'. Scan count 1, logical reads 34, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 32 ms,  elapsed time = 28 ms.
+Table '#DoLuong____________________________________________________________________________________________________________000000000015'. Scan count 0, logical reads 1, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 4 ms.
+Table 'GiaoDichTonKho'. Scan count 1, logical reads 12, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+Table '#DoLuong____________________________________________________________________________________________________________000000000015'. Scan count 0, logical reads 1, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 5 ms, elapsed time = 5 ms.
+Table 'HoaDon'. Scan count 1, logical reads 11, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 1 ms.
+Table '#DoLuong____________________________________________________________________________________________________________000000000015'. Scan count 0, logical reads 1, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+GiaiDoan TruyVan SoTrangDoc ThoiGianMs SoDong
+-------- ------- ---------- ---------- ------
+SAU tối ưu Q1 Doanh thu KHO01 trong 1 tháng 46 1 720
+SAU tối ưu Q2 Số lượng bán của SP005 329 47 5557
+SAU tối ưu Q3 Lịch sử tồn SP002 tại KHO01 (3 tháng) 44 5 729
+SAU tối ưu Q4 Doanh thu toàn hệ thống 1 tuần 35 7 1008
+TruyVan SoDong_Truoc SoDong_Sau TrangDoc_Truoc TrangDoc_Sau PhanTramGiam Ms_Truoc Ms_Sau KiemTra
+------- ------------ ---------- -------------- ------------ ------------ -------- ------ -------
+Q1 Doanh thu KHO01 trong 1 tháng 720 720 511 46 91.0 23 1 cùng kết quả
+Q2 Số lượng bán của SP005 5557 5557 1625 329 79.8 39 47 cùng kết quả
+Q3 Lịch sử tồn SP002 tại KHO01 (3 tháng) 729 729 1455 44 97.0 33 5 cùng kết quả
+Q4 Doanh thu toàn hệ thống 1 tuần 1008 1008 502 35 93.0 0 7 cùng kết quả
+Bang ChiMuc type_desc
+---- ------ ---------
+ChiTietHoaDon IX_ChiTietHoaDon_MaSP NONCLUSTERED
+GiaBanLichSu ix_GiaBanLichSu CLUSTERED
+GiaoDichTonKho IX_GiaoDichTonKho_SP_Kho_Ngay NONCLUSTERED
+HoaDon IX_HoaDon_Kho_NgayLap NONCLUSTERED
+HoaDon IX_HoaDon_NgayThanhToan NONCLUSTERED
+Kho IX_Kho_MaChiNhanh NONCLUSTERED
+NhatKyKiemToan IX_NhatKy_TenBang_ThoiGian NONCLUSTERED
+PhanCongKho IX_PhanCongKho_MaKho NONCLUSTERED
+PhieuNhap IX_PhieuNhap_Kho_TrangThai NONCLUSTERED
+TonKho IX_TonKho_MaKho NONCLUSTERED
