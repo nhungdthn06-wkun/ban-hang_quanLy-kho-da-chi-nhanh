@@ -1,0 +1,3215 @@
+{
+  "tables": [
+    {
+      "id": "tbl_1",
+      "name": "ChiNhanh",
+      "x": 42,
+      "y": 80,
+      "fields": [
+        {
+          "name": "MaChiNhanh",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_1_1"
+        },
+        {
+          "name": "TenChiNhanh",
+          "type": "NVARCHAR(150)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_1_2"
+        },
+        {
+          "name": "DiaChi",
+          "type": "NVARCHAR(255)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_1_3"
+        },
+        {
+          "name": "TrangThai",
+          "type": "BIT",
+          "default": "1",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_1_4"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_1",
+      "uniqueConstraints": [],
+      "width": 263
+    },
+    {
+      "id": "tbl_2",
+      "name": "Kho",
+      "x": 60,
+      "y": 319,
+      "fields": [
+        {
+          "name": "MaKho",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_2_1"
+        },
+        {
+          "name": "TenKho",
+          "type": "NVARCHAR(150)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_2_2"
+        },
+        {
+          "name": "MaChiNhanh",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_2_3"
+        },
+        {
+          "name": "TrangThai",
+          "type": "BIT",
+          "default": "1",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_2_4"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_1",
+      "uniqueConstraints": [],
+      "width": 241
+    },
+    {
+      "id": "tbl_3",
+      "name": "VaiTro",
+      "x": 60,
+      "y": 558,
+      "fields": [
+        {
+          "name": "MaVaiTro",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_3_1"
+        },
+        {
+          "name": "TenVaiTro",
+          "type": "NVARCHAR(100)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_3_2"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_1",
+      "uniqueConstraints": [],
+      "width": 239
+    },
+    {
+      "id": "tbl_4",
+      "name": "NhanVien",
+      "x": 56,
+      "y": 725,
+      "fields": [
+        {
+          "name": "MaNV",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_4_1"
+        },
+        {
+          "name": "HoTen",
+          "type": "NVARCHAR(150)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_4_2"
+        },
+        {
+          "name": "GioiTinh",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_4_3"
+        },
+        {
+          "name": "MaVaiTro",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_4_4"
+        },
+        {
+          "name": "MaChiNhanh",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_4_5"
+        },
+        {
+          "name": "TrangThai",
+          "type": "BIT",
+          "default": "1",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_4_6"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_1",
+      "uniqueConstraints": [],
+      "width": 253
+    },
+    {
+      "id": "tbl_5",
+      "name": "TaiKhoan",
+      "x": 60,
+      "y": 1036,
+      "fields": [
+        {
+          "name": "MaTaiKhoan",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_5_1"
+        },
+        {
+          "name": "MaNV",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_5_2"
+        },
+        {
+          "name": "TenDangNhap",
+          "type": "NVARCHAR(50)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_5_3"
+        },
+        {
+          "name": "MatKhauBam",
+          "type": "NVARCHAR(255)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_5_4"
+        },
+        {
+          "name": "TrangThai",
+          "type": "BIT",
+          "default": "1",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_5_5"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_1",
+      "uniqueConstraints": [],
+      "width": 250
+    },
+    {
+      "id": "tbl_6",
+      "name": "PhanCongKho",
+      "x": 40.84407392010132,
+      "y": 1309.631749391673,
+      "fields": [
+        {
+          "name": "MaNV",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_6_1"
+        },
+        {
+          "name": "MaKho",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_6_2"
+        },
+        {
+          "name": "LoaiPhanCong",
+          "type": "NVARCHAR(20)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_6_3"
+        },
+        {
+          "name": "NgayPhanCong",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_6_4"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_1",
+      "uniqueConstraints": [],
+      "width": 265
+    },
+    {
+      "id": "tbl_7",
+      "name": "ThamSoHeThong",
+      "x": 8,
+      "y": 1610,
+      "fields": [
+        {
+          "name": "TenThamSo",
+          "type": "NVARCHAR(50)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_7_1"
+        },
+        {
+          "name": "GiaTri",
+          "type": "NVARCHAR(255)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_7_2"
+        },
+        {
+          "name": "MoTa",
+          "type": "NVARCHAR(255)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_7_3"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_5",
+      "uniqueConstraints": [],
+      "width": 272
+    },
+    {
+      "id": "tbl_8",
+      "name": "NhatKyKiemToan",
+      "x": -3,
+      "y": 1813,
+      "fields": [
+        {
+          "name": "MaNhatKy",
+          "type": "BIGINT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_8_1"
+        },
+        {
+          "name": "ThoiGian",
+          "type": "DATETIME2(3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_8_2"
+        },
+        {
+          "name": "NguoiThucHien",
+          "type": "NVARCHAR(50)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_8_3"
+        },
+        {
+          "name": "TenBang",
+          "type": "NVARCHAR(128)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_8_4"
+        },
+        {
+          "name": "HanhDong",
+          "type": "NVARCHAR(20)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_8_5"
+        },
+        {
+          "name": "KhoaBanGhi",
+          "type": "NVARCHAR(100)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_8_6"
+        },
+        {
+          "name": "GiaTriCu",
+          "type": "NVARCHAR(MAX)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_8_7"
+        },
+        {
+          "name": "GiaTriMoi",
+          "type": "NVARCHAR(MAX)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_8_8"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_5",
+      "uniqueConstraints": [],
+      "width": 283
+    },
+    {
+      "id": "tbl_9",
+      "name": "DonViTinh",
+      "x": 417.26349878334577,
+      "y": 70.42206305775815,
+      "fields": [
+        {
+          "name": "MaDVT",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_9_1"
+        },
+        {
+          "name": "TenDVT",
+          "type": "NVARCHAR(50)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_9_2"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_2",
+      "uniqueConstraints": []
+    },
+    {
+      "id": "tbl_10",
+      "name": "DanhMucSanPham",
+      "x": 399.7365012166541,
+      "y": 218.26626746639693,
+      "fields": [
+        {
+          "name": "MaDanhMuc",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_10_1"
+        },
+        {
+          "name": "TenDanhMuc",
+          "type": "NVARCHAR(150)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_10_2"
+        },
+        {
+          "name": "MaDanhMucCha",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_10_3"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_2",
+      "uniqueConstraints": [],
+      "width": 246
+    },
+    {
+      "id": "tbl_11",
+      "name": "SanPham",
+      "x": 420,
+      "y": 450,
+      "fields": [
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_11_1"
+        },
+        {
+          "name": "TenSP",
+          "type": "NVARCHAR(200)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_11_2"
+        },
+        {
+          "name": "MaDanhMuc",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_11_3"
+        },
+        {
+          "name": "MaDVT",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_11_4"
+        },
+        {
+          "name": "TrangThai",
+          "type": "BIT",
+          "default": "1",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_11_5"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_2",
+      "uniqueConstraints": [],
+      "width": 228
+    },
+    {
+      "id": "tbl_12",
+      "name": "GiaBan",
+      "x": 420,
+      "y": 725,
+      "fields": [
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_12_1"
+        },
+        {
+          "name": "GiaBan",
+          "type": "DECIMAL(18,2)",
+          "default": "",
+          "check": "GiaBan > 0",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_12_2"
+        },
+        {
+          "name": "NguoiCapNhat",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_12_3"
+        },
+        {
+          "name": "SysStartTime",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_12_4"
+        },
+        {
+          "name": "SysEndTime",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_12_5"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_2",
+      "uniqueConstraints": [],
+      "width": 241
+    },
+    {
+      "id": "tbl_13",
+      "name": "NhaCungCap",
+      "x": 412.0802736022424,
+      "y": 990.1003420028031,
+      "fields": [
+        {
+          "name": "MaNCC",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_13_1"
+        },
+        {
+          "name": "TenNCC",
+          "type": "NVARCHAR(200)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_13_2"
+        },
+        {
+          "name": "SoDienThoai",
+          "type": "NVARCHAR(20)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_13_3"
+        },
+        {
+          "name": "DiaChi",
+          "type": "NVARCHAR(255)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_13_4"
+        },
+        {
+          "name": "TrangThai",
+          "type": "BIT",
+          "default": "1",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_13_5"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_2",
+      "uniqueConstraints": [],
+      "width": 250
+    },
+    {
+      "id": "tbl_14",
+      "name": "KhachHang",
+      "x": 420,
+      "y": 1275,
+      "fields": [
+        {
+          "name": "MaKH",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_14_1"
+        },
+        {
+          "name": "HoTen",
+          "type": "NVARCHAR(150)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_14_2"
+        },
+        {
+          "name": "SoDienThoai",
+          "type": "NVARCHAR(20)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_14_3"
+        },
+        {
+          "name": "Email",
+          "type": "NVARCHAR(150)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_14_4"
+        },
+        {
+          "name": "NgayTao",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_14_5"
+        },
+        {
+          "name": "TrangThai",
+          "type": "BIT",
+          "default": "1",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_14_6"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_2",
+      "uniqueConstraints": [],
+      "width": 250
+    },
+    {
+      "id": "tbl_15",
+      "name": "TonKho",
+      "x": 420,
+      "y": 1646,
+      "fields": [
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_15_1"
+        },
+        {
+          "name": "MaKho",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_15_2"
+        },
+        {
+          "name": "SoLuongTon",
+          "type": "DECIMAL(18,3)",
+          "default": "0",
+          "check": "SoLuongTon >= 0",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_15_3"
+        },
+        {
+          "name": "NgayCapNhat",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_15_4"
+        },
+        {
+          "name": "RowVer",
+          "type": "ROWVERSION",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_15_5"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_3",
+      "uniqueConstraints": [],
+      "width": 251
+    },
+    {
+      "id": "tbl_16",
+      "name": "GiaoDichTonKho",
+      "x": 420.0000000000002,
+      "y": 1922.3682506083271,
+      "fields": [
+        {
+          "name": "MaGiaoDich",
+          "type": "BIGINT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_16_1"
+        },
+        {
+          "name": "NgayGiaoDich",
+          "type": "DATETIME2(3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_16_2"
+        },
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_16_3"
+        },
+        {
+          "name": "MaKho",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_16_4"
+        },
+        {
+          "name": "LoaiGiaoDich",
+          "type": "NVARCHAR(20)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_16_5"
+        },
+        {
+          "name": "SoLuongThayDoi",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_16_6"
+        },
+        {
+          "name": "SoDuSau",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_16_7"
+        },
+        {
+          "name": "MaChungTu",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_16_8"
+        },
+        {
+          "name": "NguoiThucHien",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_16_9"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_3",
+      "uniqueConstraints": [],
+      "width": 281
+    },
+    {
+      "id": "tbl_17",
+      "name": "PhieuNhap",
+      "x": 800,
+      "y": 80,
+      "fields": [
+        {
+          "name": "MaPhieuNhap",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_17_1"
+        },
+        {
+          "name": "SoChungTu",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_17_2"
+        },
+        {
+          "name": "MaKho",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_17_3"
+        },
+        {
+          "name": "MaNCC",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_17_4"
+        },
+        {
+          "name": "NguoiLap",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_17_5"
+        },
+        {
+          "name": "NguoiDuyet",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_17_6"
+        },
+        {
+          "name": "TrangThai",
+          "type": "NVARCHAR(20)",
+          "default": "'NHAP'",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_17_7"
+        },
+        {
+          "name": "NgayLap",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_17_8"
+        },
+        {
+          "name": "NgayDuyet",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_17_9"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 252
+    },
+    {
+      "id": "tbl_18",
+      "name": "ChiTietPhieuNhap",
+      "x": 1225.9463673963573,
+      "y": 377.5569055627059,
+      "fields": [
+        {
+          "name": "MaPhieuNhap",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_18_1"
+        },
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_18_2"
+        },
+        {
+          "name": "SoLuong",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_18_3"
+        },
+        {
+          "name": "DonGiaNhap",
+          "type": "DECIMAL(18,2)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_18_4"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 273
+    },
+    {
+      "id": "tbl_19",
+      "name": "PhieuXuat",
+      "x": 795.6900105837699,
+      "y": 521.9869390510091,
+      "fields": [
+        {
+          "name": "MaPhieuXuat",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_19_1"
+        },
+        {
+          "name": "SoChungTu",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_2"
+        },
+        {
+          "name": "MaKho",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_3"
+        },
+        {
+          "name": "LoaiXuat",
+          "type": "NVARCHAR(20)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_4"
+        },
+        {
+          "name": "MaNCC",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_5"
+        },
+        {
+          "name": "NguoiLap",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_6"
+        },
+        {
+          "name": "NguoiDuyet",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_7"
+        },
+        {
+          "name": "TrangThai",
+          "type": "NVARCHAR(20)",
+          "default": "'NHAP'",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_8"
+        },
+        {
+          "name": "NgayLap",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_9"
+        },
+        {
+          "name": "NgayDuyet",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_19_10"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 244
+    },
+    {
+      "id": "tbl_20",
+      "name": "ChiTietPhieuXuat",
+      "x": 1269.7287587727983,
+      "y": 685.3000339920007,
+      "fields": [
+        {
+          "name": "MaPhieuXuat",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_20_1"
+        },
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_20_2"
+        },
+        {
+          "name": "SoLuong",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_20_3"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 295
+    },
+    {
+      "id": "tbl_21",
+      "name": "PhieuDieuChuyen",
+      "x": 800,
+      "y": 954,
+      "fields": [
+        {
+          "name": "MaPhieuDC",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_21_1"
+        },
+        {
+          "name": "SoChungTu",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_2"
+        },
+        {
+          "name": "MaKhoXuat",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_3"
+        },
+        {
+          "name": "MaKhoNhan",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_4"
+        },
+        {
+          "name": "NguoiLap",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_5"
+        },
+        {
+          "name": "NguoiDuyet",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_6"
+        },
+        {
+          "name": "NguoiXacNhan",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_7"
+        },
+        {
+          "name": "TrangThai",
+          "type": "NVARCHAR(20)",
+          "default": "'NHAP'",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_8"
+        },
+        {
+          "name": "NgayLap",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_9"
+        },
+        {
+          "name": "NgayDuyet",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_10"
+        },
+        {
+          "name": "NgayXuat",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_11"
+        },
+        {
+          "name": "NgayNhan",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_21_12"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 241
+    },
+    {
+      "id": "tbl_22",
+      "name": "ChiTietDieuChuyen",
+      "x": 1140,
+      "y": 954,
+      "fields": [
+        {
+          "name": "MaPhieuDC",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_22_1"
+        },
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_22_2"
+        },
+        {
+          "name": "SoLuongXuat",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_22_3"
+        },
+        {
+          "name": "SoLuongNhan",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_22_4"
+        },
+        {
+          "name": "LyDoChenhLech",
+          "type": "NVARCHAR(255)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_22_5"
+        },
+        {
+          "name": "ChenhLech",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_22_6"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 309
+    },
+    {
+      "id": "tbl_23",
+      "name": "PhieuKiemKe",
+      "x": 800,
+      "y": 1481,
+      "fields": [
+        {
+          "name": "MaPhieuKK",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_23_1"
+        },
+        {
+          "name": "SoChungTu",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_23_2"
+        },
+        {
+          "name": "MaKho",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_23_3"
+        },
+        {
+          "name": "NguoiLap",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_23_4"
+        },
+        {
+          "name": "NguoiDuyet",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_23_5"
+        },
+        {
+          "name": "TrangThai",
+          "type": "NVARCHAR(20)",
+          "default": "'DANG_KIEM_KE'",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_23_6"
+        },
+        {
+          "name": "NgayLap",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_23_7"
+        },
+        {
+          "name": "NgayDuyet",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_23_8"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 244
+    },
+    {
+      "id": "tbl_24",
+      "name": "ChiTietKiemKe",
+      "x": 1183.7327352421905,
+      "y": 1363.9855333607425,
+      "fields": [
+        {
+          "name": "MaPhieuKK",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_24_1"
+        },
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_24_2"
+        },
+        {
+          "name": "SoLuongSo",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_24_3"
+        },
+        {
+          "name": "SoLuongThucTe",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_24_4"
+        },
+        {
+          "name": "ChenhLech",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_24_5"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 299
+    },
+    {
+      "id": "tbl_25",
+      "name": "HoaDon",
+      "x": 783.4524809942178,
+      "y": 1855.7262404971088,
+      "fields": [
+        {
+          "name": "MaHoaDon",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_25_1"
+        },
+        {
+          "name": "SoHoaDon",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_2"
+        },
+        {
+          "name": "MaKho",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_3"
+        },
+        {
+          "name": "MaKH",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_4"
+        },
+        {
+          "name": "NguoiLap",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_5"
+        },
+        {
+          "name": "TongTien",
+          "type": "DECIMAL(18,2)",
+          "default": "0",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_6"
+        },
+        {
+          "name": "TrangThai",
+          "type": "NVARCHAR(20)",
+          "default": "'NHAP'",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_7"
+        },
+        {
+          "name": "NgayLap",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_8"
+        },
+        {
+          "name": "NgayThanhToan",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_9"
+        },
+        {
+          "name": "HinhThucThanhToan",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_25_10"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 311
+    },
+    {
+      "id": "tbl_26",
+      "name": "ChiTietHoaDon",
+      "x": 1479.0227174315269,
+      "y": 1772.4787406342982,
+      "fields": [
+        {
+          "name": "MaHoaDon",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_26_1"
+        },
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_26_2"
+        },
+        {
+          "name": "SoLuong",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_26_3"
+        },
+        {
+          "name": "DonGiaBan",
+          "type": "DECIMAL(18,2)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_26_4"
+        },
+        {
+          "name": "ThanhTien",
+          "type": "DECIMAL(18,2)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_26_5"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 273
+    },
+    {
+      "id": "tbl_27",
+      "name": "YeuCauHuyDoiTra",
+      "x": 786.2342402391826,
+      "y": 2416.0220428072253,
+      "fields": [
+        {
+          "name": "MaYeuCau",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": "",
+          "id": "fld_27_1"
+        },
+        {
+          "name": "MaHoaDon",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_27_2"
+        },
+        {
+          "name": "LoaiYeuCau",
+          "type": "NVARCHAR(10)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_27_3"
+        },
+        {
+          "name": "NguoiYeuCau",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_27_4"
+        },
+        {
+          "name": "NguoiDuyet",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_27_5"
+        },
+        {
+          "name": "TrangThai",
+          "type": "NVARCHAR(20)",
+          "default": "'CHO_DUYET'",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_27_6"
+        },
+        {
+          "name": "LyDo",
+          "type": "NVARCHAR(255)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_27_7"
+        },
+        {
+          "name": "NgayYeuCau",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_27_8"
+        },
+        {
+          "name": "NgayDuyet",
+          "type": "DATETIME2(0)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_27_9"
+        }
+      ],
+      "comment": "",
+      "indices": [
+        {
+          "id": 0,
+          "name": "UQ_YeuCauHuyDoiTra_MaYeuCau_MaHoaDon",
+          "fields": [
+            "MaYeuCau",
+            "MaHoaDon"
+          ],
+          "unique": true
+        }
+      ],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 266
+    },
+    {
+      "id": "tbl_28",
+      "name": "ChiTietDoiTra",
+      "x": 1158.0434856535644,
+      "y": 2364.9587378682018,
+      "fields": [
+        {
+          "name": "MaYeuCau",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_28_1"
+        },
+        {
+          "name": "MaHoaDon",
+          "type": "INT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_28_2"
+        },
+        {
+          "name": "MaSP",
+          "type": "NVARCHAR(30)",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_28_3"
+        },
+        {
+          "name": "SoLuongTra",
+          "type": "DECIMAL(18,3)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_28_4"
+        }
+      ],
+      "comment": "",
+      "indices": [],
+      "areaId": "area_4",
+      "uniqueConstraints": [],
+      "width": 250
+    }
+  ],
+  "relationships": [
+    {
+      "id": "rel_1",
+      "name": "FK_Kho_MaChiNhanh",
+      "startTableId": "tbl_2",
+      "startFieldId": "fld_2_3",
+      "endTableId": "tbl_1",
+      "endFieldId": "fld_1_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_2_3",
+          "endFieldId": "fld_1_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_2",
+      "name": "FK_NhanVien_MaVaiTro",
+      "startTableId": "tbl_4",
+      "startFieldId": "fld_4_4",
+      "endTableId": "tbl_3",
+      "endFieldId": "fld_3_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_4_4",
+          "endFieldId": "fld_3_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_3",
+      "name": "FK_NhanVien_MaChiNhanh",
+      "startTableId": "tbl_4",
+      "startFieldId": "fld_4_5",
+      "endTableId": "tbl_1",
+      "endFieldId": "fld_1_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_4_5",
+          "endFieldId": "fld_1_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_4",
+      "name": "FK_TaiKhoan_MaNV",
+      "startTableId": "tbl_5",
+      "startFieldId": "fld_5_2",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "one_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_5_2",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_5",
+      "name": "FK_PhanCongKho_MaNV",
+      "startTableId": "tbl_6",
+      "startFieldId": "fld_6_1",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_6_1",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_6",
+      "name": "FK_PhanCongKho_MaKho",
+      "startTableId": "tbl_6",
+      "startFieldId": "fld_6_2",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_6_2",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_7",
+      "name": "FK_DanhMucSanPham_MaDanhMucCha",
+      "startTableId": "tbl_10",
+      "startFieldId": "fld_10_3",
+      "endTableId": "tbl_10",
+      "endFieldId": "fld_10_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_10_3",
+          "endFieldId": "fld_10_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_8",
+      "name": "FK_SanPham_MaDanhMuc",
+      "startTableId": "tbl_11",
+      "startFieldId": "fld_11_3",
+      "endTableId": "tbl_10",
+      "endFieldId": "fld_10_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_11_3",
+          "endFieldId": "fld_10_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_9",
+      "name": "FK_SanPham_MaDVT",
+      "startTableId": "tbl_11",
+      "startFieldId": "fld_11_4",
+      "endTableId": "tbl_9",
+      "endFieldId": "fld_9_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_11_4",
+          "endFieldId": "fld_9_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_10",
+      "name": "FK_GiaBan_MaSP",
+      "startTableId": "tbl_12",
+      "startFieldId": "fld_12_1",
+      "endTableId": "tbl_11",
+      "endFieldId": "fld_11_1",
+      "cardinality": "one_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_12_1",
+          "endFieldId": "fld_11_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_11",
+      "name": "FK_GiaBan_NguoiCapNhat",
+      "startTableId": "tbl_12",
+      "startFieldId": "fld_12_3",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_12_3",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_12",
+      "name": "FK_TonKho_MaSP",
+      "startTableId": "tbl_15",
+      "startFieldId": "fld_15_1",
+      "endTableId": "tbl_11",
+      "endFieldId": "fld_11_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_15_1",
+          "endFieldId": "fld_11_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_13",
+      "name": "FK_TonKho_MaKho",
+      "startTableId": "tbl_15",
+      "startFieldId": "fld_15_2",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_15_2",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_14",
+      "name": "FK_GiaoDichTonKho_MaSP",
+      "startTableId": "tbl_16",
+      "startFieldId": "fld_16_3",
+      "endTableId": "tbl_11",
+      "endFieldId": "fld_11_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_16_3",
+          "endFieldId": "fld_11_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_15",
+      "name": "FK_GiaoDichTonKho_MaKho",
+      "startTableId": "tbl_16",
+      "startFieldId": "fld_16_4",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_16_4",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_16",
+      "name": "FK_GiaoDichTonKho_NguoiThucHien",
+      "startTableId": "tbl_16",
+      "startFieldId": "fld_16_9",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_16_9",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_17",
+      "name": "FK_PhieuNhap_MaKho",
+      "startTableId": "tbl_17",
+      "startFieldId": "fld_17_3",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_17_3",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_18",
+      "name": "FK_PhieuNhap_MaNCC",
+      "startTableId": "tbl_17",
+      "startFieldId": "fld_17_4",
+      "endTableId": "tbl_13",
+      "endFieldId": "fld_13_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_17_4",
+          "endFieldId": "fld_13_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_19",
+      "name": "FK_PhieuNhap_NguoiLap",
+      "startTableId": "tbl_17",
+      "startFieldId": "fld_17_5",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_17_5",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_20",
+      "name": "FK_PhieuNhap_NguoiDuyet",
+      "startTableId": "tbl_17",
+      "startFieldId": "fld_17_6",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_17_6",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_21",
+      "name": "FK_ChiTietPhieuNhap_MaPhieuNhap",
+      "startTableId": "tbl_18",
+      "startFieldId": "fld_18_1",
+      "endTableId": "tbl_17",
+      "endFieldId": "fld_17_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_18_1",
+          "endFieldId": "fld_17_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_22",
+      "name": "FK_ChiTietPhieuNhap_MaSP",
+      "startTableId": "tbl_18",
+      "startFieldId": "fld_18_2",
+      "endTableId": "tbl_11",
+      "endFieldId": "fld_11_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_18_2",
+          "endFieldId": "fld_11_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_23",
+      "name": "FK_PhieuXuat_MaKho",
+      "startTableId": "tbl_19",
+      "startFieldId": "fld_19_3",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_19_3",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_24",
+      "name": "FK_PhieuXuat_MaNCC",
+      "startTableId": "tbl_19",
+      "startFieldId": "fld_19_5",
+      "endTableId": "tbl_13",
+      "endFieldId": "fld_13_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_19_5",
+          "endFieldId": "fld_13_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_25",
+      "name": "FK_PhieuXuat_NguoiLap",
+      "startTableId": "tbl_19",
+      "startFieldId": "fld_19_6",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_19_6",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_26",
+      "name": "FK_PhieuXuat_NguoiDuyet",
+      "startTableId": "tbl_19",
+      "startFieldId": "fld_19_7",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_19_7",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_27",
+      "name": "FK_ChiTietPhieuXuat_MaPhieuXuat",
+      "startTableId": "tbl_20",
+      "startFieldId": "fld_20_1",
+      "endTableId": "tbl_19",
+      "endFieldId": "fld_19_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_20_1",
+          "endFieldId": "fld_19_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_28",
+      "name": "FK_ChiTietPhieuXuat_MaSP",
+      "startTableId": "tbl_20",
+      "startFieldId": "fld_20_2",
+      "endTableId": "tbl_11",
+      "endFieldId": "fld_11_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_20_2",
+          "endFieldId": "fld_11_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_29",
+      "name": "FK_PhieuDieuChuyen_MaKhoXuat",
+      "startTableId": "tbl_21",
+      "startFieldId": "fld_21_3",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_21_3",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_30",
+      "name": "FK_PhieuDieuChuyen_MaKhoNhan",
+      "startTableId": "tbl_21",
+      "startFieldId": "fld_21_4",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_21_4",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_31",
+      "name": "FK_PhieuDieuChuyen_NguoiLap",
+      "startTableId": "tbl_21",
+      "startFieldId": "fld_21_5",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_21_5",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_32",
+      "name": "FK_PhieuDieuChuyen_NguoiDuyet",
+      "startTableId": "tbl_21",
+      "startFieldId": "fld_21_6",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_21_6",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_33",
+      "name": "FK_PhieuDieuChuyen_NguoiXacNhan",
+      "startTableId": "tbl_21",
+      "startFieldId": "fld_21_7",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_21_7",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_34",
+      "name": "FK_ChiTietDieuChuyen_MaPhieuDC",
+      "startTableId": "tbl_22",
+      "startFieldId": "fld_22_1",
+      "endTableId": "tbl_21",
+      "endFieldId": "fld_21_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_22_1",
+          "endFieldId": "fld_21_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_35",
+      "name": "FK_ChiTietDieuChuyen_MaSP",
+      "startTableId": "tbl_22",
+      "startFieldId": "fld_22_2",
+      "endTableId": "tbl_11",
+      "endFieldId": "fld_11_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_22_2",
+          "endFieldId": "fld_11_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_36",
+      "name": "FK_PhieuKiemKe_MaKho",
+      "startTableId": "tbl_23",
+      "startFieldId": "fld_23_3",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_23_3",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_37",
+      "name": "FK_PhieuKiemKe_NguoiLap",
+      "startTableId": "tbl_23",
+      "startFieldId": "fld_23_4",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_23_4",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_38",
+      "name": "FK_PhieuKiemKe_NguoiDuyet",
+      "startTableId": "tbl_23",
+      "startFieldId": "fld_23_5",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_23_5",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_39",
+      "name": "FK_ChiTietKiemKe_MaPhieuKK",
+      "startTableId": "tbl_24",
+      "startFieldId": "fld_24_1",
+      "endTableId": "tbl_23",
+      "endFieldId": "fld_23_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_24_1",
+          "endFieldId": "fld_23_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_40",
+      "name": "FK_ChiTietKiemKe_MaSP",
+      "startTableId": "tbl_24",
+      "startFieldId": "fld_24_2",
+      "endTableId": "tbl_11",
+      "endFieldId": "fld_11_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_24_2",
+          "endFieldId": "fld_11_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_41",
+      "name": "FK_HoaDon_MaKho",
+      "startTableId": "tbl_25",
+      "startFieldId": "fld_25_3",
+      "endTableId": "tbl_2",
+      "endFieldId": "fld_2_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_25_3",
+          "endFieldId": "fld_2_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_42",
+      "name": "FK_HoaDon_MaKH",
+      "startTableId": "tbl_25",
+      "startFieldId": "fld_25_4",
+      "endTableId": "tbl_14",
+      "endFieldId": "fld_14_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_25_4",
+          "endFieldId": "fld_14_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_43",
+      "name": "FK_HoaDon_NguoiLap",
+      "startTableId": "tbl_25",
+      "startFieldId": "fld_25_5",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_25_5",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_44",
+      "name": "FK_ChiTietHoaDon_MaHoaDon",
+      "startTableId": "tbl_26",
+      "startFieldId": "fld_26_1",
+      "endTableId": "tbl_25",
+      "endFieldId": "fld_25_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_26_1",
+          "endFieldId": "fld_25_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_45",
+      "name": "FK_ChiTietHoaDon_MaSP",
+      "startTableId": "tbl_26",
+      "startFieldId": "fld_26_2",
+      "endTableId": "tbl_11",
+      "endFieldId": "fld_11_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_26_2",
+          "endFieldId": "fld_11_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_46",
+      "name": "FK_YeuCauHuyDoiTra_MaHoaDon",
+      "startTableId": "tbl_27",
+      "startFieldId": "fld_27_2",
+      "endTableId": "tbl_25",
+      "endFieldId": "fld_25_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_27_2",
+          "endFieldId": "fld_25_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_47",
+      "name": "FK_YeuCauHuyDoiTra_NguoiYeuCau",
+      "startTableId": "tbl_27",
+      "startFieldId": "fld_27_4",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_27_4",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "rel_48",
+      "name": "FK_YeuCauHuyDoiTra_NguoiDuyet",
+      "startTableId": "tbl_27",
+      "startFieldId": "fld_27_5",
+      "endTableId": "tbl_4",
+      "endFieldId": "fld_4_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "fields": [
+        {
+          "startFieldId": "fld_27_5",
+          "endFieldId": "fld_4_1"
+        }
+      ]
+    },
+    {
+      "id": "7JN4JKgJDLaGNgPbx3Olf",
+      "name": "FK_ChiTietDoiTra_YeuCau",
+      "startTableId": "tbl_28",
+      "endTableId": "tbl_27",
+      "fields": [
+        {
+          "startFieldId": "fld_28_1",
+          "endFieldId": "fld_27_1"
+        },
+        {
+          "startFieldId": "fld_28_2",
+          "endFieldId": "fld_27_2"
+        }
+      ],
+      "startFieldId": "fld_28_1",
+      "endFieldId": "fld_27_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action"
+    },
+    {
+      "id": "w9V775aGJXlESftmuc2AB",
+      "name": "FK_ChiTietDoiTra_ChiTietHoaDon",
+      "startTableId": "tbl_28",
+      "endTableId": "tbl_26",
+      "fields": [
+        {
+          "startFieldId": "fld_28_2",
+          "endFieldId": "fld_26_1"
+        },
+        {
+          "startFieldId": "fld_28_3",
+          "endFieldId": "fld_26_2"
+        }
+      ],
+      "startFieldId": "fld_28_2",
+      "endFieldId": "fld_26_1",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action"
+    }
+  ],
+  "notes": [],
+  "subjectAreas": [
+    {
+      "id": "area_1",
+      "name": "1. tổ chức, nhân sự và phân quyền",
+      "x": -44.11521550642641,
+      "y": 30.46400584951415,
+      "width": 374.1152155064264,
+      "height": 1519.5359941504857
+    },
+    {
+      "id": "area_5",
+      "name": "5. hệ thống và kiểm toán",
+      "x": -42.746964898099236,
+      "y": 1560,
+      "width": 372.74696489809924,
+      "height": 635.0694818228967
+    },
+    {
+      "id": "area_2",
+      "name": "2. sản phẩm, giá bán và đối tác",
+      "x": 390,
+      "y": 30,
+      "width": 310,
+      "height": 1556
+    },
+    {
+      "id": "area_3",
+      "name": "3. tồn kho và biến động tồn kho",
+      "x": 390,
+      "y": 1596,
+      "width": 341.69467557880193,
+      "height": 740.0014866880128
+    },
+    {
+      "id": "area_4",
+      "name": "4. chứng từ kho và bán hàng ( gồm có 6 cặp bảng )",
+      "x": 770,
+      "y": 30,
+      "width": 1174.934472717382,
+      "height": 2901.152732744237
+    }
+  ],
+  "views": [],
+  "database": "transactsql",
+  "title": "DT02 MAIN"
+}

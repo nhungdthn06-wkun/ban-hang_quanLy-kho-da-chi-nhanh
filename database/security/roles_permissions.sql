@@ -10,7 +10,7 @@
 --
 -- Chạy HAI lần (file chạy lại nhiều lần vẫn an toàn):
 --   Lần 1, trước Flyway : tạo database DT02, login + user dt02_migrator và dt02_app.
---   Lần 2, sau Flyway   : tạo role r_UngDung và cấp quyền TỐI THIỂU cho ứng dụng.
+--   Lần 2, sau Flyway   : tạo 3 role r_UngDung, r_BaoCao, r_QuanLyKho và cấp quyền TỐI THIỂU cho từng role.
 --
 -- MÔ HÌNH QUYỀN (thống nhất với phần cấu trúc của Ninh và phần ứng dụng của Pháp)
 --   1. Hai login, không dùng sa:
@@ -26,7 +26,17 @@
 --      không phải login SQL. Backend xác thực người dùng (BCrypt + Spring Security) rồi gọi
 --      usp_PhienLamViec_Dat @TenDangNhap ở đầu mỗi request; thủ tục / trigger / view đọc người thao tác
 --      từ SESSION_CONTEXT. Giao diện KHÔNG truyền MaNV, không thủ tục nào nhận MaNV làm danh tính.
---   4. Ma trận quyền nghiệp vụ (kiểm tra bên trong thủ tục):
+--   4. BA DATABASE ROLE theo chức năng (GRANT đúng danh sách, REVOKE sạch quyền cũ mỗi lần chạy):
+--        r_UngDung   : backend Spring Boot (dt02_app). Mọi thủ tục nghiệp vụ, view, danh mục.
+--        r_BaoCao    : công cụ báo cáo (vd. Power BI). CHỈ ĐỌC view báo cáo và danh mục; không ghi được gì.
+--        r_QuanLyKho : công cụ nghiệp vụ kho. Chỉ chứng từ kho (PN, PX, DC, KK) và tồn kho;
+--                      không hóa đơn, không giá bán, không tài khoản, không doanh thu.
+--      Hai role sau có sẵn user kiểm thử KHÔNG CÓ LOGIN (dt02_baocao, dt02_quanlykho): không ai kết nối được bằng
+--      chúng, chỉ dùng EXECUTE AS USER để chứng minh quyền (mục 6e). Khi cần dùng thật: CREATE LOGIN, CREATE USER
+--      riêng rồi ALTER ROLE ... ADD MEMBER.
+--      Phạm vi kho vẫn do phiên quyết định (usp_PhienLamViec_Dat), nên chỉ cấp login của hai role này cho công cụ
+--      tin cậy đã tự xác thực người dùng, KHÔNG phát trực tiếp cho từng nhân viên.
+--   5. Ma trận quyền nghiệp vụ (kiểm tra bên trong thủ tục):
 --        Thao tác                                   | Ai được làm
 --        -------------------------------------------+------------------------------------------------------
 --        Danh mục, nhân viên, tài khoản, phân công, | QUAN_TRI (toàn hệ thống)
@@ -266,13 +276,77 @@ BEGIN
 END;
 GO
 
+-- ============================================================================ 5B. Role r_BaoCao và r_QuanLyKho
+IF DATABASE_PRINCIPAL_ID(N'r_BaoCao')    IS NULL CREATE ROLE r_BaoCao;
+IF DATABASE_PRINCIPAL_ID(N'r_QuanLyKho') IS NULL CREATE ROLE r_QuanLyKho;
+IF DATABASE_PRINCIPAL_ID(N'dt02_baocao')    IS NULL CREATE USER dt02_baocao    WITHOUT LOGIN WITH DEFAULT_SCHEMA = dbo;
+IF DATABASE_PRINCIPAL_ID(N'dt02_quanlykho') IS NULL CREATE USER dt02_quanlykho WITHOUT LOGIN WITH DEFAULT_SCHEMA = dbo;
+GO
+-- Thu hồi toàn bộ quyền cũ (cả GRANT lẫn DENY) của hai role rồi cấp lại đúng danh sách
+DECLARE @sql NVARCHAR(MAX) = N'';
+SELECT @sql += CONCAT(N'REVOKE ', p.permission_name,
+           CASE p.class
+               WHEN 0 THEN N''
+               WHEN 3 THEN CONCAT(N' ON SCHEMA::', QUOTENAME(SCHEMA_NAME(p.major_id)))
+               ELSE CONCAT(N' ON ', QUOTENAME(OBJECT_SCHEMA_NAME(p.major_id)), N'.', QUOTENAME(OBJECT_NAME(p.major_id)),
+                           CASE WHEN p.minor_id > 0
+                                THEN CONCAT(N' (', QUOTENAME(COL_NAME(p.major_id, p.minor_id)), N')') ELSE N'' END)
+           END, N' FROM ', QUOTENAME(USER_NAME(p.grantee_principal_id)), N';', NCHAR(10))
+FROM sys.database_permissions p
+WHERE p.grantee_principal_id IN (DATABASE_PRINCIPAL_ID(N'r_BaoCao'), DATABASE_PRINCIPAL_ID(N'r_QuanLyKho'))
+  AND p.class IN (0, 1, 3);
+EXEC sys.sp_executesql @sql;
+GO
+DECLARE @Quyen TABLE (VaiTro SYSNAME, Quyen NVARCHAR(20), Ten SYSNAME, PRIMARY KEY (VaiTro, Ten));
+-- r_BaoCao: chỉ đọc
+INSERT INTO @Quyen
+SELECT N'r_BaoCao', N'SELECT', v.Ten
+FROM (VALUES (N'vw_DoanhThuNgay'), (N'vw_TongHopChiNhanh'), (N'vw_TonKhoChiTiet'), (N'vw_CanhBaoSapHet'),
+             (N'vw_NhapXuatTon_Thang'), (N'vw_HangChamLuanChuyen'), (N'vw_LichSuNhapXuat'),
+             (N'ChiNhanh'), (N'Kho'), (N'DanhMucSanPham'), (N'SanPham'), (N'DonViTinh')) v(Ten);
+-- r_QuanLyKho: chứng từ kho và tồn kho (vai trò QL_KHO trong ma trận: lập, gửi, duyệt, xuất / nhận điều chuyển)
+INSERT INTO @Quyen
+SELECT N'r_QuanLyKho', N'EXECUTE', v.Ten
+FROM (VALUES (N'usp_PhieuNhap_Tao'), (N'usp_PhieuNhap_GuiDuyet'), (N'usp_PhieuNhap_Duyet'),
+             (N'usp_PhieuXuat_Tao'), (N'usp_PhieuXuat_GuiDuyet'), (N'usp_PhieuXuat_Duyet'),
+             (N'usp_DieuChuyen_Tao'), (N'usp_DieuChuyen_GuiDuyet'), (N'usp_DieuChuyen_Duyet'),
+             (N'usp_DieuChuyen_XuatHang'), (N'usp_DieuChuyen_NhanHang'),
+             (N'usp_KiemKe_Tao'), (N'usp_KiemKe_GuiDuyet'), (N'usp_KiemKe_Duyet'),
+             (N'usp_ChungTu_LuuChiTiet'), (N'usp_ChungTu_Huy')) v(Ten);
+INSERT INTO @Quyen
+SELECT N'r_QuanLyKho', N'SELECT', v.Ten
+FROM (VALUES (N'vw_PhieuChoDuyet'), (N'vw_ChungTu'), (N'vw_ChungTu_ChiTiet'), (N'vw_TonKhoChiTiet'),
+             (N'vw_CanhBaoSapHet'), (N'vw_LichSuNhapXuat'), (N'vw_NhapXuatTon_Thang'), (N'vw_HangChamLuanChuyen'),
+             (N'Kho'), (N'DanhMucSanPham'), (N'SanPham'), (N'DonViTinh'), (N'NhaCungCap')) v(Ten);
+-- Cả hai cần gắn người dùng vào phiên thì view mới trả dữ liệu (BR09)
+INSERT INTO @Quyen VALUES (N'r_BaoCao', N'EXECUTE', N'usp_PhienLamViec_Dat'), (N'r_QuanLyKho', N'EXECUTE', N'usp_PhienLamViec_Dat');
+
+DECLARE @sql NVARCHAR(MAX) = N'', @Thieu NVARCHAR(MAX) = N'';
+SELECT @sql += CONCAT(N'GRANT ', Quyen, N' ON dbo.', QUOTENAME(Ten), N' TO ', QUOTENAME(VaiTro), N';', NCHAR(10))
+FROM @Quyen WHERE OBJECT_ID(N'dbo.' + Ten) IS NOT NULL;
+SELECT @Thieu += Ten + N' ' FROM @Quyen WHERE OBJECT_ID(N'dbo.' + Ten) IS NULL;
+EXEC sys.sp_executesql @sql;
+IF @Thieu <> N'' PRINT N'!!! Chưa có đối tượng (kiểm tra lại Flyway): ' + @Thieu;
+GO
+-- Chặn tường minh: không role nào trong hai role này ghi thẳng bảng (thủ tục vẫn ghi được nhờ ownership chaining)
+DENY INSERT, UPDATE, DELETE ON SCHEMA::dbo TO r_BaoCao;
+DENY INSERT, UPDATE, DELETE ON SCHEMA::dbo TO r_QuanLyKho;
+DENY SELECT  ON dbo.TaiKhoan         TO r_BaoCao;
+DENY SELECT  ON dbo.TaiKhoan         TO r_QuanLyKho;
+DENY EXECUTE ON dbo.usp_BienDongTon  TO r_BaoCao;
+DENY EXECUTE ON dbo.usp_BienDongTon  TO r_QuanLyKho;
+GO
+IF IS_ROLEMEMBER(N'r_BaoCao', N'dt02_baocao') = 0       ALTER ROLE r_BaoCao    ADD MEMBER dt02_baocao;
+IF IS_ROLEMEMBER(N'r_QuanLyKho', N'dt02_quanlykho') = 0 ALTER ROLE r_QuanLyKho ADD MEMBER dt02_quanlykho;
+GO
+
 -- ============================================================================ 6. Kiểm tra kết quả phân quyền
--- 6a. dt02_app chỉ thuộc r_UngDung; dt02_migrator thuộc 3 role cố định
+-- 6a. Mỗi user chỉ thuộc đúng role của mình; dt02_migrator thuộc 3 role cố định
 SELECT dp.name AS ThanhVien, r.name AS Role
 FROM sys.database_role_members m
 JOIN sys.database_principals r  ON r.principal_id  = m.role_principal_id
 JOIN sys.database_principals dp ON dp.principal_id = m.member_principal_id
-WHERE dp.name IN (N'dt02_app', N'dt02_migrator')
+WHERE dp.name IN (N'dt02_app', N'dt02_migrator', N'dt02_baocao', N'dt02_quanlykho')
 ORDER BY dp.name, r.name;
 
 -- 6b. Không còn quyền cấp schema / database nào cho r_UngDung (kỳ vọng: 0 dòng)
@@ -295,6 +369,33 @@ FROM sys.database_permissions p
 WHERE p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'r_UngDung')
 GROUP BY p.permission_name, p.state_desc
 ORDER BY p.state_desc, p.permission_name;
+GO
+-- 6e. Ma trận quyền THỰC TẾ của 3 role: đóng vai từng user rồi hỏi SQL Server (1 = được, 0 = không).
+--     Cột KetQua so với kỳ vọng; có dòng SAI thì file báo lỗi.
+IF OBJECT_ID(N'tempdb..#MaTran') IS NOT NULL DROP TABLE #MaTran;
+CREATE TABLE #MaTran (STT INT, DoiTuong SYSNAME, Quyen NVARCHAR(10), KyVong CHAR(3), UngDung INT, BaoCao INT, QuanLyKho INT);
+INSERT INTO #MaTran (STT, DoiTuong, Quyen, KyVong) VALUES       -- KyVong: UngDung, BaoCao, QuanLyKho
+    ( 1, N'vw_TonKhoChiTiet',      N'SELECT',  '111'), ( 2, N'vw_DoanhThuNgay',      N'SELECT',  '110'),
+    ( 3, N'vw_PhieuChoDuyet',      N'SELECT',  '101'), ( 4, N'vw_HoaDon',            N'SELECT',  '100'),
+    ( 5, N'usp_PhieuNhap_Duyet',   N'EXECUTE', '101'), ( 6, N'usp_DieuChuyen_Duyet', N'EXECUTE', '101'),
+    ( 7, N'usp_HoaDon_ThanhToan',  N'EXECUTE', '100'), ( 8, N'usp_GiaBan_CapNhat',   N'EXECUTE', '100'),
+    ( 9, N'SanPham',               N'SELECT',  '111'), (10, N'SanPham',              N'UPDATE',  '100'),
+    (11, N'TonKho',                N'SELECT',  '000'), (12, N'TonKho',               N'UPDATE',  '000'),
+    (13, N'HoaDon',                N'SELECT',  '000'), (14, N'usp_BienDongTon',      N'EXECUTE', '000');
+EXECUTE AS USER = N'dt02_app';
+UPDATE #MaTran SET UngDung   = HAS_PERMS_BY_NAME(N'dbo.' + DoiTuong, N'OBJECT', Quyen);
+REVERT;
+EXECUTE AS USER = N'dt02_baocao';
+UPDATE #MaTran SET BaoCao    = HAS_PERMS_BY_NAME(N'dbo.' + DoiTuong, N'OBJECT', Quyen);
+REVERT;
+EXECUTE AS USER = N'dt02_quanlykho';
+UPDATE #MaTran SET QuanLyKho = HAS_PERMS_BY_NAME(N'dbo.' + DoiTuong, N'OBJECT', Quyen);
+REVERT;
+SELECT DoiTuong, Quyen, UngDung AS r_UngDung, BaoCao AS r_BaoCao, QuanLyKho AS r_QuanLyKho,
+       CASE WHEN CONCAT(UngDung, BaoCao, QuanLyKho) = KyVong THEN N'DAT' ELSE N'SAI' END AS KetQua
+FROM #MaTran ORDER BY STT;
+IF EXISTS (SELECT 1 FROM #MaTran WHERE CONCAT(UngDung, BaoCao, QuanLyKho) <> KyVong)
+    THROW 59997, N'Ma trận quyền không như kỳ vọng, xem bảng 6e.', 1;
 PRINT N'>>> Phân quyền xong.';
 GO
 SET NOEXEC OFF;
