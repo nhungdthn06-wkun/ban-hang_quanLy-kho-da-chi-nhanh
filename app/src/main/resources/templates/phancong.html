@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân công nhân viên - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR DÙNG CHUNG -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN LÝ CHI NHÁNH</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="index.html" class="nav-link">Tổng quan</a></li>
+                <li class="nav-item"><a href="duyetyeucau.html" class="nav-link">Duyệt yêu cầu đổi trả</a></li>
+                <li class="nav-item"><a href="tracuugia.html" class="nav-link">Tra cứu giá</a></li>
+                <li class="nav-item"><a href="baocaodoanhthu.html" class="nav-link">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="phancong.html" class="nav-link active">Phân công nhân viên</a></li>
+            </ul>
+
+            <div class="menu-group-title">DÙNG CHUNG</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="sanpham.html" class="nav-link">Sản phẩm và hạng mục</a></li>
+                <li class="nav-item"><a href="hoadon.html" class="nav-link">Hóa đơn</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar" id="sidebarUserAvatar">NA</div>
+                <div class="user-details">
+                    <div class="user-name" id="sidebarUserName">Nguyễn Văn A</div>
+                    <div class="user-role" id="sidebarUserRole">Quản lý chi nhánh</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Phân công nhân viên</h1>
+                <p>Mỗi kho chỉ có một quản lý kho. Chỉ phân công nhân viên cùng chi nhánh.</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button type="button" id="btnFocusAssign" class="btn-primary">Thêm phân công</button>
+            </div>
+        </div>
+
+        <!-- Khung Thêm phân công -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Thêm phân công</div>
+            </div>
+
+            <form id="assignForm">
+                <div class="filter-grid-3">
+                    <div class="filter-field">
+                        <label for="assignWarehouse">Kho</label>
+                        <select id="assignWarehouse" class="form-control">
+                            <option value="KHO01 – Kho Hà Nội 1" selected>KHO01 – Kho Hà Nội 1</option>
+                            <option value="KHO02 – Kho Hà Nội 2">KHO02 – Kho Hà Nội 2</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label for="assignStaff">Nhân viên</label>
+                        <select id="assignStaff" class="form-control">
+                            <option value="Lê Văn C|Nhân viên kho|LC" selected>Lê Văn C (NV kho)</option>
+                            <option value="Trần Thị B|Quản lý kho|TB">Trần Thị B (Quản lý kho)</option>
+                            <option value="Phạm Thu D|Nhân viên bán hàng|PD">Phạm Thu D (NV bán hàng)</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label for="assignFromDate">Từ ngày</label>
+                        <input type="date" id="assignFromDate" class="form-control" value="2026-06-12" required>
+                    </div>
+                </div>
+
+                <div class="card-footer-actions">
+                    <button type="submit" class="btn-primary">Lưu phân công</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Khung Phân công hiện tại -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Phân công hiện tại</div>
+            </div>
+
+            <table class="data-table" id="assignTable">
+                <thead>
+                    <tr>
+                        <th>Kho</th>
+                        <th>Nhân viên</th>
+                        <th>Vai trò</th>
+                        <th>Từ ngày</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>KHO01 – Kho Hà Nội 1</td>
+                        <td>
+                            <span class="staff-cell">
+                                <span class="mini-avatar">TB</span> Trần Thị B
+                            </span>
+                        </td>
+                        <td>Quản lý kho</td>
+                        <td>01/01/2026</td>
+                        <td><span class="badge badge-success">Hoạt động</span></td>
+                    </tr>
+                    <tr>
+                        <td>KHO01 – Kho Hà Nội 1</td>
+                        <td>
+                            <span class="staff-cell">
+                                <span class="mini-avatar">LC</span> Lê Văn C
+                            </span>
+                        </td>
+                        <td>Nhân viên kho</td>
+                        <td>01/01/2026</td>
+                        <td><span class="badge badge-success">Hoạt động</span></td>
+                    </tr>
+                    <tr>
+                        <td>KHO02 – Kho Hà Nội 2</td>
+                        <td>
+                            <span class="staff-cell">
+                                <span class="mini-avatar">LC</span> Lê Văn C
+                            </span>
+                        </td>
+                        <td>Nhân viên kho</td>
+                        <td>15/03/2026</td>
+                        <td><span class="badge badge-danger">Đã khóa</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="/js/dt02-api.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/phan-cong.js"></script>
+</body>
+</html>

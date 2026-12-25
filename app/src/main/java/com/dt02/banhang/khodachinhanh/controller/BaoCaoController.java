@@ -62,4 +62,40 @@ public class BaoCaoController {
     public List<Map<String, Object>> nhatKyKiemToan() {
         return service.nhatKyKiemToan();
     }
+
+    @GetMapping("/chung-tu")
+    @Operation(summary = "Danh sách chứng từ kho trong phạm vi (PN | PX | DC | KK - vw_ChungTu)")
+    public List<Map<String, Object>> dsChungTu(@RequestParam(required = false) String loai) {
+        return service.dsChungTu(loai);
+    }
+
+    @GetMapping("/chung-tu/{loai}/{maPhieu}")
+    @Operation(summary = "Chi tiết một chứng từ kho (vw_ChungTu_ChiTiet)")
+    public List<Map<String, Object>> chiTietChungTu(
+            @org.springframework.web.bind.annotation.PathVariable String loai,
+            @org.springframework.web.bind.annotation.PathVariable int maPhieu
+    ) {
+        return service.chiTietChungTu(loai, maPhieu);
+    }
+
+    @GetMapping("/lich-su-nhap-xuat")
+    @Operation(summary = "Sổ cái biến động tồn kho (vw_LichSuNhapXuat)")
+    public List<Map<String, Object>> lichSuNhapXuat(
+            @RequestParam(required = false) String maKho,
+            @RequestParam(required = false) String maSP
+    ) {
+        return service.lichSuNhapXuat(maKho, maSP);
+    }
+
+    @GetMapping("/doanh-thu-ngay")
+    @Operation(summary = "Doanh thu theo ngày & kho (vw_DoanhThuNgay)")
+    public List<Map<String, Object>> doanhThuNgay(@RequestParam(defaultValue = "30") int soNgay) {
+        return service.doanhThuNgay(soNgay);
+    }
+
+    @GetMapping("/yeu-cau-doi-tra")
+    @Operation(summary = "Danh sách yêu cầu hủy / đổi trả (vw_YeuCauDoiTra)")
+    public List<Map<String, Object>> dsYeuCauDoiTra() {
+        return service.dsYeuCauDoiTra();
+    }
 }

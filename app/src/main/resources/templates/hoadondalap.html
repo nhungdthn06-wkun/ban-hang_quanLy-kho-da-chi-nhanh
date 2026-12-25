@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hóa đơn đã lập - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR NHÂN VIÊN BÁN HÀNG -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">NHÂN VIÊN BÁN HÀNG</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="laphoadon.html" class="nav-link">Lập hóa đơn</a></li>
+                <li class="nav-item"><a href="tracuugiavaton.html" class="nav-link">Tra cứu giá và tồn</a></li>
+                <li class="nav-item"><a href="hoadondalap.html" class="nav-link active">Hóa đơn đã lập</a></li>
+                <li class="nav-item"><a href="doitrahuydon.html" class="nav-link">Đổi trả, hủy đơn</a></li>
+                <li class="nav-item"><a href="khachhang.html" class="nav-link">Khách hàng</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">PD</div>
+                <div class="user-details">
+                    <div class="user-name">Phạm Thu D</div>
+                    <div class="user-role">Kho: Hà Nội 1</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Hóa đơn đã lập</h1>
+                <p>Chỉ hiện hóa đơn do bạn lập</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button class="btn-outline" onclick="alert('Đang xuất danh sách hóa đơn đã lập...')">Xuất danh sách</button>
+            </div>
+        </div>
+
+        <!-- Các nút lọc trạng thái -->
+        <div class="filter-tabs" id="myInvoiceFilterTabs">
+            <button type="button" class="filter-tab active" data-status="all">Tất cả</button>
+            <button type="button" class="filter-tab" data-status="completed">Hoàn tất</button>
+            <button type="button" class="filter-tab" data-status="pending">Chờ duyệt đổi trả</button>
+            <button type="button" class="filter-tab" data-status="returned">Đã đổi trả</button>
+            <button type="button" class="filter-tab" data-status="cancelled">Đã hủy</button>
+        </div>
+
+        <!-- Khung bảng hóa đơn đã lập -->
+        <div class="card">
+            <table class="data-table" id="myInvoiceTable">
+                <thead>
+                    <tr>
+                        <th>Số hóa đơn</th>
+                        <th>Ngày giờ</th>
+                        <th>Khách hàng</th>
+                        <th class="text-right">Tổng tiền</th>
+                        <th style="padding-left: 20px;">Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th class="text-right"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr data-status="completed">
+                        <td class="fw-medium">HD-000146</td>
+                        <td>06/12 09:12</td>
+                        <td>Nguyễn Minh Anh</td>
+                        <td class="text-right fw-medium">1.730.000 <u>đ</u></td>
+                        <td style="padding-left: 20px;">Tiền mặt</td>
+                        <td><span class="badge badge-success">Hoàn tất</span></td>
+                        <td class="text-right"><a href="javascript:void(0)" class="link-action btn-view-invoice">Xem</a></td>
+                    </tr>
+                    <tr data-status="pending">
+                        <td class="fw-medium">HD-000138</td>
+                        <td>05/12 16:40</td>
+                        <td>Trần Bảo Ngọc</td>
+                        <td class="text-right fw-medium">890.000 <u>đ</u></td>
+                        <td style="padding-left: 20px;">Thẻ</td>
+                        <td><span class="badge badge-warning">Chờ duyệt</span></td>
+                        <td class="text-right"><a href="javascript:void(0)" class="link-action btn-view-invoice">Xem</a></td>
+                    </tr>
+                    <tr data-status="completed">
+                        <td class="fw-medium">HD-000131</td>
+                        <td>05/12 10:05</td>
+                        <td>Lê Quốc Huy</td>
+                        <td class="text-right fw-medium">2.350.000 <u>đ</u></td>
+                        <td style="padding-left: 20px;">Chuyển khoản</td>
+                        <td><span class="badge badge-success">Hoàn tất</span></td>
+                        <td class="text-right"><a href="javascript:void(0)" class="link-action btn-view-invoice">Xem</a></td>
+                    </tr>
+                    <tr data-status="cancelled">
+                        <td class="fw-medium">HD-000112</td>
+                        <td>03/12 11:18</td>
+                        <td>Đoàn Minh Khoa</td>
+                        <td class="text-right fw-medium">420.000 <u>đ</u></td>
+                        <td style="padding-left: 20px;">Tiền mặt</td>
+                        <td><span class="badge badge-danger">Đã hủy</span></td>
+                        <td class="text-right"><a href="javascript:void(0)" class="link-action btn-view-invoice">Xem</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="/js/dt02-api.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/hoadondalap.js"></script>
+</body>
+</html>

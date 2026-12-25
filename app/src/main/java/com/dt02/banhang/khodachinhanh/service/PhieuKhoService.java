@@ -39,7 +39,7 @@ public class PhieuKhoService {
 
     public void luuChiTiet(String loaiPhieu, int maPhieu, String chiTietJson) {
         sessionRunner.executeVoid(() -> jdbcTemplate.update(
-                "EXEC dbo.usp_ChungTu_LuuChiTiet @LoaiPhieu = ?, @MaPhieu = ?, @ChiTietJson = ?",
+                "EXEC dbo.usp_ChungTu_LuuChiTiet @Loai = ?, @MaChungTu = ?, @ChiTietJson = ?",
                 loaiPhieu, maPhieu, chiTietJson));
     }
 
@@ -84,6 +84,6 @@ public class PhieuKhoService {
 
     public void huyChungTu(String loaiPhieu, int maPhieu) {
         sessionRunner.executeVoid(() -> jdbcTemplate.update(
-                "EXEC dbo.usp_ChungTu_Huy @LoaiPhieu = ?, @MaPhieu = ?", loaiPhieu, maPhieu));
+                "EXEC dbo.usp_ChungTu_Huy @Loai = ?, @MaChungTu = ?", loaiPhieu, maPhieu));
     }
 }

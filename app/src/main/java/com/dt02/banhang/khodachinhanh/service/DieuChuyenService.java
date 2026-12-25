@@ -39,7 +39,7 @@ public class DieuChuyenService {
 
     public void luuChiTiet(int maPhieuDC, String chiTietJson) {
         sessionRunner.executeVoid(() -> jdbcTemplate.update(
-                "EXEC dbo.usp_ChungTu_LuuChiTiet @LoaiPhieu = N'DC', @MaPhieu = ?, @ChiTietJson = ?",
+                "EXEC dbo.usp_ChungTu_LuuChiTiet @Loai = N'DC', @MaChungTu = ?, @ChiTietJson = ?",
                 maPhieuDC, chiTietJson));
     }
 

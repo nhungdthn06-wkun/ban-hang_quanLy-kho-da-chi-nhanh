@@ -76,4 +76,52 @@ public class BaoCaoService {
         return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
                 "SELECT TOP (100) * FROM dbo.vw_NhatKyKiemToan ORDER BY MaNhatKy DESC"));
     }
+
+    public List<Map<String, Object>> dsChungTu(String loaiPhieu) {
+        return sessionRunner.executeReadOnly(() -> {
+            if (loaiPhieu == null || loaiPhieu.isBlank()) {
+                return jdbcTemplate.queryForList("SELECT TOP (100) * FROM dbo.vw_ChungTu ORDER BY NgayLap DESC");
+            }
+            return jdbcTemplate.queryForList(
+                    "SELECT TOP (100) * FROM dbo.vw_ChungTu WHERE LoaiPhieu = ? ORDER BY NgayLap DESC",
+                    loaiPhieu.toUpperCase());
+        });
+    }
+
+    public List<Map<String, Object>> chiTietChungTu(String loaiPhieu, int maPhieu) {
+        return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
+                "SELECT * FROM dbo.vw_ChungTu_ChiTiet WHERE LoaiPhieu = ? AND MaPhieu = ?",
+                loaiPhieu.toUpperCase(), maPhieu));
+    }
+
+    public List<Map<String, Object>> lichSuNhapXuat(String maKho, String maSP) {
+        return sessionRunner.executeReadOnly(() -> {
+            if (maKho != null && !maKho.isBlank() && maSP != null && !maSP.isBlank()) {
+                return jdbcTemplate.queryForList(
+                        "SELECT TOP (100) * FROM dbo.vw_LichSuNhapXuat WHERE MaKho = ? AND MaSP = ? ORDER BY MaGiaoDich DESC",
+                        maKho, maSP);
+            }
+            if (maKho != null && !maKho.isBlank()) {
+                return jdbcTemplate.queryForList(
+                        "SELECT TOP (100) * FROM dbo.vw_LichSuNhapXuat WHERE MaKho = ? ORDER BY MaGiaoDich DESC",
+                        maKho);
+            }
+            return jdbcTemplate.queryForList(
+                    "SELECT TOP (100) * FROM dbo.vw_LichSuNhapXuat ORDER BY MaGiaoDich DESC");
+        });
+    }
+
+    public List<Map<String, Object>> doanhThuNgay(int soNgay) {
+        int days = Math.max(1, Math.min(soNgay, 365));
+        return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
+                "SELECT * FROM dbo.vw_DoanhThuNgay "
+                        + "WHERE Ngay >= DATEADD(DAY, -?, CAST(SYSDATETIME() AS DATE)) "
+                        + "ORDER BY Ngay DESC, MaKho",
+                days));
+    }
+
+    public List<Map<String, Object>> dsYeuCauDoiTra() {
+        return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
+                "SELECT TOP (100) * FROM dbo.vw_YeuCauDoiTra ORDER BY MaYeuCau DESC"));
+    }
 }

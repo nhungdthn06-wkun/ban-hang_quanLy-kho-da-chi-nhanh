@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tra cứu giá - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR DÙNG CHUNG -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN LÝ CHI NHÁNH</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="index.html" class="nav-link">Tổng quan</a></li>
+                <li class="nav-item"><a href="duyetyeucau.html" class="nav-link">Duyệt yêu cầu đổi trả</a></li>
+                <li class="nav-item"><a href="tracuugia.html" class="nav-link active">Tra cứu giá</a></li>
+                <li class="nav-item"><a href="baocaodoanhthu.html" class="nav-link">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="phancong.html" class="nav-link">Phân công nhân viên</a></li>
+            </ul>
+
+            <div class="menu-group-title">DÙNG CHUNG</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="sanpham.html" class="nav-link">Sản phẩm và hạng mục</a></li>
+                <li class="nav-item"><a href="hoadon.html" class="nav-link">Hóa đơn</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar" id="sidebarUserAvatar">NA</div>
+                <div class="user-details">
+                    <div class="user-name" id="sidebarUserName">Nguyễn Văn A</div>
+                    <div class="user-role" id="sidebarUserRole">Quản lý chi nhánh</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Tra cứu giá</h1>
+                <p>Chỉ xem. Giá bán do quản trị viên đặt.</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+            </div>
+        </div>
+
+        <!-- Khung bộ lọc tìm kiếm -->
+        <div class="card">
+            <div class="filter-bar-row">
+                <div class="filter-field">
+                    <label for="priceSearchInput">Sản phẩm</label>
+                    <input type="text" id="priceSearchInput" class="form-control" placeholder="Tìm theo mã hoặc tên">
+                </div>
+                <div class="filter-field">
+                    <label for="priceDateInput">Tra giá tại thời điểm</label>
+                    <input type="date" id="priceDateInput" class="form-control" value="2026-06-12">
+                </div>
+            </div>
+        </div>
+
+        <!-- Khung bảng giá sản phẩm -->
+        <div class="card" style="min-height: 460px;">
+            <table class="data-table" id="priceTable">
+                <thead>
+                    <tr>
+                        <th>Mã SKU</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Hạng mục</th>
+                        <th class="text-right">Giá bán</th>
+                        <th style="padding-left: 16px;">Áp dụng từ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-medium">SKU0012</td>
+                        <td>Tai nghe không dây</td>
+                        <td>Điện tử</td>
+                        <td class="text-right fw-medium">890.000 <u>đ</u></td>
+                        <td style="padding-left: 16px;">01/12/2026</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">SKU0047</td>
+                        <td>Áo hoodie xám (M)</td>
+                        <td>Thời trang</td>
+                        <td class="text-right fw-medium">420.000 <u>đ</u></td>
+                        <td style="padding-left: 16px;">15/11/2026</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">SKU0081</td>
+                        <td>Đồng hồ thông minh</td>
+                        <td>Điện tử</td>
+                        <td class="text-right fw-medium">2.350.000 <u>đ</u></td>
+                        <td style="padding-left: 16px;">20/10/2026</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="/js/dt02-api.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/tra-cuu-gia.js"></script>
+</body>
+</html>

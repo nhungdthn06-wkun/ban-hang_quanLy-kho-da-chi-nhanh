@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhật ký hoạt động - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN TRỊ VIÊN -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN TRỊ VIÊN</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="nguoidung.html" class="nav-link">Người dùng và tài khoản</a></li>
+                <li class="nav-item"><a href="giaban.html" class="nav-link">Giá bán</a></li>
+                <li class="nav-item"><a href="sanpham.html" class="nav-link">Sản phẩm</a></li>
+                <li class="nav-item"><a href="chinhanhkho.html" class="nav-link">Chi nhánh và kho</a></li>
+                <li class="nav-item"><a href="baocaodoanhthuadmin.html" class="nav-link">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="nhacungcap.html" class="nav-link">Nhà cung cấp</a></li>
+                <li class="nav-item"><a href="thamsohethong.html" class="nav-link">Tham số hệ thống</a></li>
+                <li class="nav-item"><a href="nhatkyhoatdong.html" class="nav-link active">Nhật ký hoạt động</a></li>
+                <li class="nav-item"><a href="saoluuphuchoi.html" class="nav-link">Sao lưu và phục hồi</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">AD</div>
+                <div class="user-details">
+                    <div class="user-name">Admin hệ thống</div>
+                    <div class="user-role">Quản trị viên</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Nhật ký hoạt động</h1>
+                <p>Ghi lại thêm, sửa, xóa và các hành động duyệt</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+                <button type="button" class="btn-outline" onclick="alert('Đang xuất nhật ký hoạt động ra file Excel (.xlsx)...')">Xuất nhật ký</button>
+            </div>
+        </div>
+
+        <!-- Khung bộ lọc -->
+        <div class="card">
+            <div class="filter-grid-3" style="margin-bottom: 14px;">
+                <div class="filter-field">
+                    <label for="logFromDate">Từ ngày</label>
+                    <input type="date" id="logFromDate" class="form-control" value="2026-01-12">
+                </div>
+                <div class="filter-field">
+                    <label for="logToDate">Đến ngày</label>
+                    <input type="date" id="logToDate" class="form-control" value="2026-06-12">
+                </div>
+                <div class="filter-field">
+                    <label for="logTableFilter">Bảng</label>
+                    <select id="logTableFilter" class="form-control">
+                        <option value="all" selected>Tất cả</option>
+                        <option value="GiaBan">GiaBan</option>
+                        <option value="PhieuNhap">PhieuNhap</option>
+                        <option value="YeuCauHuyDoiTra">YeuCauHuyDoiTra</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-grid-3">
+                <div class="filter-field">
+                    <label for="logActionFilter">Hành động</label>
+                    <select id="logActionFilter" class="form-control">
+                        <option value="all" selected>Tất cả</option>
+                        <option value="UPDATE">UPDATE</option>
+                        <option value="DUYET">DUYET</option>
+                        <option value="TU_CHOI">TU_CHOI</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Khung bảng nhật ký -->
+        <div class="card" style="min-height: 410px;">
+            <table class="data-table" id="auditLogsTable">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Người thực hiện</th>
+                        <th>Bảng</th>
+                        <th>Hành động</th>
+                        <th>Khóa bản ghi</th>
+                        <th class="text-right">Giá trị cũ</th>
+                        <th class="text-right">Giá trị mới</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>06/12 08:45</td>
+                        <td>Admin hệ thống</td>
+                        <td>GiaBan</td>
+                        <td><span class="badge badge-neutral">UPDATE</span></td>
+                        <td>SKU0012</td>
+                        <td class="text-right">920.000</td>
+                        <td class="text-right">890.000</td>
+                    </tr>
+                    <tr>
+                        <td>06/12 08:10</td>
+                        <td>Trần Thị B</td>
+                        <td>PhieuNhap</td>
+                        <td><span class="badge badge-neutral">DUYET</span></td>
+                        <td>PN-0012</td>
+                        <td class="text-right">Chờ duyệt</td>
+                        <td class="text-right">Đã duyệt</td>
+                    </tr>
+                    <tr>
+                        <td>05/12 17:02</td>
+                        <td>Nguyễn Văn A</td>
+                        <td>YeuCauHuyDoiTra</td>
+                        <td><span class="badge badge-neutral">TU_CHOI</span></td>
+                        <td>YC-0003</td>
+                        <td class="text-right">Chờ duyệt</td>
+                        <td class="text-right">Từ chối</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="/js/dt02-api.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/nhatkyhoatdong.js"></script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng quan chi nhánh - Bán hàng & Kho đa chi nhánh</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- SIDEBAR QUẢN LÝ CHI NHÁNH -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">Bán hàng & Kho</div>
+
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearchInput" placeholder="Tìm kiếm">
+                <span class="shortcut-badge">Ctrl K</span>
+            </div>
+
+            <div class="menu-group-title">QUẢN LÝ CHI NHÁNH</div>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="tongquanchinhanh.html" class="nav-link active">Tổng quan chi nhánh</a></li>
+                <li class="nav-item"><a href="duyetyeucau.html" class="nav-link">Duyệt yêu cầu hủy/đổi trả</a></li>
+                <li class="nav-item"><a href="baocaodoanhthu.html" class="nav-link">Báo cáo doanh thu</a></li>
+                <li class="nav-item"><a href="hoadon.html" class="nav-link">Danh sách hóa đơn</a></li>
+                <li class="nav-item"><a href="tonkhochinhanh.html" class="nav-link">Tồn kho chi nhánh</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info-left">
+                <div class="user-avatar">NA</div>
+                <div class="user-details">
+                    <div class="user-name">Nguyễn Văn A</div>
+                    <div class="user-role">Chi nhánh Hà Nội</div>
+                </div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-logout-icon" title="Đăng xuất / Đổi tài khoản">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>Tổng quan chi nhánh</h1>
+                <p>Chi nhánh Hà Nội · Theo dõi doanh thu, tồn kho và yêu cầu chờ duyệt</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" title="Thông báo">
+                    <span class="notif-dot"></span>
+                    🔔
+                </button>
+                <button class="icon-btn" title="Trợ giúp">?</button>
+                <button class="icon-btn" title="Giao diện tối">☾</button>
+            </div>
+        </div>
+
+        <!-- 4 Thẻ KPI -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Doanh thu hôm nay</div>
+                <div class="kpi-value">34,8 tr <u>đ</u></div>
+                <div class="kpi-trend text-green">+11,5% so với hôm qua</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Hóa đơn hôm nay</div>
+                <div class="kpi-value">78</div>
+                <div class="kpi-trend">KHO01: 49 · KHO02: 29</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Yêu cầu chờ duyệt</div>
+                <div class="kpi-value">3</div>
+                <div class="kpi-trend"><a href="duyetyeucau.html" class="link-action">Xem & xử lý ngay →</a></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Cảnh báo tồn thấp</div>
+                <div class="kpi-value">4 SKU</div>
+                <div class="kpi-trend text-red">Dưới ngưỡng 10 đơn vị</div>
+            </div>
+        </div>
+
+        <!-- Biểu đồ doanh thu 7 ngày & Cảnh báo tồn thấp -->
+        <div class="dashboard-grid" style="margin-bottom: 18px;">
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <div class="card-title">Doanh thu 7 ngày gần nhất – Chi nhánh Hà Nội</div>
+                </div>
+                <div class="chart-legend">
+                    <span class="legend-item"><span class="legend-dot"></span> Doanh thu (tr <u>đ</u>)</span>
+                </div>
+                <div class="bar-chart-area">
+                    <div class="bar-col-group">
+                        <div class="bar-rect" style="height: 105px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">30/11</span>
+                            <span class="bar-number">26,4</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group">
+                        <div class="bar-rect" style="height: 118px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">01/12</span>
+                            <span class="bar-number">29,5</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group">
+                        <div class="bar-rect" style="height: 112px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">02/12</span>
+                            <span class="bar-number">28,0</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group">
+                        <div class="bar-rect" style="height: 132px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">03/12</span>
+                            <span class="bar-number">33,1</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group">
+                        <div class="bar-rect" style="height: 124px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">04/12</span>
+                            <span class="bar-number">31,0</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group">
+                        <div class="bar-rect" style="height: 125px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">05/12</span>
+                            <span class="bar-number">31,2</span>
+                        </div>
+                    </div>
+                    <div class="bar-col-group">
+                        <div class="bar-rect" style="height: 140px;"></div>
+                        <div class="bar-meta">
+                            <span class="bar-month">06/12</span>
+                            <span class="bar-number">34,8</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="chart-footnote">Đơn vị: triệu đồng. Số liệu tổng hợp từ KHO01 và KHO02.</p>
+            </div>
+
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <div class="card-title">Cảnh báo tồn thấp tại chi nhánh</div>
+                    <a href="tonkhochinhanh.html" class="link-action" style="font-size: 12.5px;">Xem tất cả</a>
+                </div>
+
+                <div class="low-stock-row">
+                    <div>
+                        <div class="fw-medium" style="font-size: 13.5px;">Áo hoodie xám (M)</div>
+                        <div class="text-muted" style="font-size: 12px;">SKU0047 · KHO01</div>
+                    </div>
+                    <span class="badge badge-danger">Còn 3</span>
+                </div>
+
+                <div class="low-stock-row">
+                    <div>
+                        <div class="fw-medium" style="font-size: 13.5px;">Tai nghe không dây</div>
+                        <div class="text-muted" style="font-size: 12px;">SKU0012 · KHO01</div>
+                    </div>
+                    <span class="badge badge-danger">Còn 5</span>
+                </div>
+
+                <div class="low-stock-row">
+                    <div>
+                        <div class="fw-medium" style="font-size: 13.5px;">Đồng hồ thông minh</div>
+                        <div class="text-muted" style="font-size: 12px;">SKU0081 · KHO01</div>
+                    </div>
+                    <span class="badge badge-danger">Còn 8</span>
+                </div>
+
+                <div class="low-stock-row" style="border-bottom: none;">
+                    <div>
+                        <div class="fw-medium" style="font-size: 13.5px;">Sạc dự phòng 10.000mAh</div>
+                        <div class="text-muted" style="font-size: 12px;">SKU0094 · KHO02</div>
+                    </div>
+                    <span class="badge badge-warning">Còn 9</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng hóa đơn gần đây -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Hóa đơn phát sinh gần đây</div>
+                <a href="hoadon.html" class="link-action" style="font-size: 12.5px;">Danh sách đầy đủ</a>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Mã hóa đơn</th>
+                        <th>Thời gian</th>
+                        <th>Kho</th>
+                        <th>Nhân viên lập</th>
+                        <th class="text-right">Tổng tiền</th>
+                        <th style="padding-left: 14px;">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-medium">HD-000146</td>
+                        <td>06/12 09:12</td>
+                        <td>KHO01</td>
+                        <td>Phạm Thu D</td>
+                        <td class="text-right">890.000 <u>đ</u></td>
+                        <td style="padding-left: 14px;"><span class="badge badge-success">Hoàn tất</span></td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">HD-000145</td>
+                        <td>06/12 08:50</td>
+                        <td>KHO02</td>
+                        <td>Hoàng Minh E</td>
+                        <td class="text-right">1.240.000 <u>đ</u></td>
+                        <td style="padding-left: 14px;"><span class="badge badge-success">Hoàn tất</span></td>
+                    </tr>
+                    <tr>
+                        <td class="fw-medium">HD-000144</td>
+                        <td>05/12 19:35</td>
+                        <td>KHO01</td>
+                        <td>Phạm Thu D</td>
+                        <td class="text-right">450.000 <u>đ</u></td>
+                        <td style="padding-left: 14px;"><span class="badge badge-warning">Chờ duyệt hủy</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="/js/dt02-api.js"></script>
+    <script src="/js/main.js"></script>
+</body>
+</html>

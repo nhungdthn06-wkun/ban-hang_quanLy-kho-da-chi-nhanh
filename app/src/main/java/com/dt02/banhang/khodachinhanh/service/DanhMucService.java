@@ -16,8 +16,9 @@ import com.dt02.banhang.khodachinhanh.repository.NhaCungCapRepository;
 import com.dt02.banhang.khodachinhanh.repository.SanPhamRepository;
 import com.dt02.banhang.khodachinhanh.security.DbSessionRunner;
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -83,7 +84,7 @@ public class DanhMucService {
 
     public void capNhatGiaBan(String maSP, BigDecimal giaMoi) {
         sessionRunner.executeVoid(() ->
-                jdbcTemplate.update("EXEC dbo.usp_GiaBan_CapNhat @MaSP = ?, @GiaBan = ?", maSP, giaMoi));
+                jdbcTemplate.update("EXEC dbo.usp_GiaBan_CapNhat @MaSP = ?, @GiaMoi = ?", maSP, giaMoi));
     }
 
     /**
@@ -91,8 +92,9 @@ public class DanhMucService {
      */
     public List<Map<String, Object>> traGiaTaiThoiDiem(String maSP, Instant thoiDiemUtc) {
         Instant target = (thoiDiemUtc != null) ? thoiDiemUtc : Instant.now();
+        LocalDateTime utcDateTime = LocalDateTime.ofInstant(target, ZoneOffset.UTC);
         return sessionRunner.executeReadOnly(() -> jdbcTemplate.queryForList(
                 "SELECT MaSP, GiaBan, NguoiCapNhat, ApDungTuUTC, ApDungDenUTC FROM dbo.fn_GiaTaiThoiDiem(?, ?)",
-                maSP, Timestamp.from(target)));
+                maSP, utcDateTime));
     }
 }
