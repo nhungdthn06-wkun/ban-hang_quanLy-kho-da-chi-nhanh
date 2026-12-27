@@ -218,7 +218,7 @@ INSERT INTO @DanhMuc VALUES
     (N'NhanVien', N'INSERT, UPDATE'), (N'PhanCongKho', N'INSERT, UPDATE, DELETE'),
     (N'DonViTinh', N'INSERT, UPDATE'), (N'DanhMucSanPham', N'INSERT, UPDATE'), (N'SanPham', N'INSERT, UPDATE'),
     (N'NhaCungCap', N'INSERT, UPDATE'), (N'KhachHang', N'INSERT, UPDATE'),
-    (N'ThamSoHeThong', N'UPDATE'), (N'GiaBan', NULL);
+    (N'ThamSoHeThong', N'UPDATE'), (N'GiaBan', NULL), (N'GiaBanLichSu', NULL);
 
 DECLARE @sql NVARCHAR(MAX) = N'', @ThieuDoiTuong NVARCHAR(MAX) = N'';
 SELECT @sql += CONCAT(N'GRANT EXECUTE ON dbo.', QUOTENAME(Ten), N' TO r_UngDung;', NCHAR(10))

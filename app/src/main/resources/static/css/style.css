@@ -105,9 +105,10 @@ body {
 }
 
 .nav-link.active {
-    background-color: #2e5283;
+    background-color: #1d63ed;
     color: #ffffff;
     font-weight: 600;
+    box-shadow: 0 2px 8px rgba(29, 99, 237, 0.35);
 }
 
 /* Khung User góc dưới trái */
@@ -343,8 +344,8 @@ body {
     background-color: #ffffff;
     border-radius: 12px;
     padding: 20px;
-    border: 1px solid #edf2f7;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);
+    border: 1px solid #dfe7f1;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.045);
     margin-bottom: 18px;
 }
 
@@ -390,7 +391,9 @@ body {
     background-color: #ffffff;
     border-radius: 12px;
     padding: 18px 20px;
-    border: 1px solid #edf2f7;
+    border: 1px solid #dfe7f1;
+    border-top: 3px solid #1d63ed;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.045);
 }
 
 .kpi-label {
@@ -564,13 +567,15 @@ body {
     text-align: left;
     font-size: 12px;
     font-weight: 600;
-    color: #64748b;
-    padding: 10px 8px;
-    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+    background-color: #f1f5fb;
+    padding: 11px 10px;
+    border-top: 1px solid #e2eaf4;
+    border-bottom: 1px solid #d5e1f0;
 }
 
 .data-table td {
-    padding: 13px 8px;
+    padding: 13px 10px;
     border-bottom: 1px solid #f1f5f9;
     color: #1e293b;
     vertical-align: middle;
@@ -590,6 +595,7 @@ body {
 
 .data-table tbody tr.selected-row {
     background-color: #eff6ff;
+    box-shadow: inset 3px 0 0 #1d63ed;
 }
 
 .staff-cell {
@@ -623,6 +629,7 @@ body {
 .badge-warning { background-color: #fef3c7; color: #b45309; }
 .badge-danger  { background-color: #fee2e2; color: #b91c1c; }
 .badge-neutral { background-color: #f1f5f9; color: #475569; }
+.badge-info    { background-color: #ede9fe; color: #6d28d9; }
 
 /* Thanh tiến trình doanh thu hạng mục */
 .progress-item {
@@ -1381,7 +1388,19 @@ body.dark-mode .data-table td {
 }
 
 body.dark-mode .data-table th {
-    border-bottom-color: #26354d;
+    background-color: #1e2b42;
+    color: #e2e8f0;
+    border-top-color: #2c3e5a;
+    border-bottom-color: #2c3e5a;
+}
+
+body.dark-mode .kpi-card {
+    border-top-color: #3b82f6;
+}
+
+body.dark-mode .badge-info {
+    background-color: rgba(139, 92, 246, 0.22);
+    color: #c4b5fd;
 }
 
 body.dark-mode .data-table td,
