@@ -59,7 +59,8 @@
       "indices": [],
       "areaId": "area_1",
       "uniqueConstraints": [],
-      "width": 263
+      "width": 263,
+      "color": "#3498db"
     },
     {
       "id": "tbl_2",
@@ -120,7 +121,8 @@
       "indices": [],
       "areaId": "area_1",
       "uniqueConstraints": [],
-      "width": 241
+      "width": 241,
+      "color": "#3498db"
     },
     {
       "id": "tbl_3",
@@ -157,7 +159,8 @@
       "indices": [],
       "areaId": "area_1",
       "uniqueConstraints": [],
-      "width": 239
+      "width": 239,
+      "color": "#3498db"
     },
     {
       "id": "tbl_4",
@@ -242,7 +245,8 @@
       "indices": [],
       "areaId": "area_1",
       "uniqueConstraints": [],
-      "width": 253
+      "width": 253,
+      "color": "#3498db"
     },
     {
       "id": "tbl_5",
@@ -315,7 +319,8 @@
       "indices": [],
       "areaId": "area_1",
       "uniqueConstraints": [],
-      "width": 250
+      "width": 250,
+      "color": "#3498db"
     },
     {
       "id": "tbl_6",
@@ -376,7 +381,8 @@
       "indices": [],
       "areaId": "area_1",
       "uniqueConstraints": [],
-      "width": 265
+      "width": 265,
+      "color": "#3498db"
     },
     {
       "id": "tbl_7",
@@ -425,7 +431,8 @@
       "indices": [],
       "areaId": "area_5",
       "uniqueConstraints": [],
-      "width": 272
+      "width": 272,
+      "color": "#34495e"
     },
     {
       "id": "tbl_8",
@@ -534,7 +541,8 @@
       "indices": [],
       "areaId": "area_5",
       "uniqueConstraints": [],
-      "width": 283
+      "width": 283,
+      "color": "#34495e"
     },
     {
       "id": "tbl_9",
@@ -570,7 +578,8 @@
       "comment": "",
       "indices": [],
       "areaId": "area_2",
-      "uniqueConstraints": []
+      "uniqueConstraints": [],
+      "color": "#2ecc71"
     },
     {
       "id": "tbl_10",
@@ -619,7 +628,8 @@
       "indices": [],
       "areaId": "area_2",
       "uniqueConstraints": [],
-      "width": 246
+      "width": 246,
+      "color": "#2ecc71"
     },
     {
       "id": "tbl_11",
@@ -692,7 +702,8 @@
       "indices": [],
       "areaId": "area_2",
       "uniqueConstraints": [],
-      "width": 228
+      "width": 228,
+      "color": "#2ecc71"
     },
     {
       "id": "tbl_12",
@@ -765,7 +776,8 @@
       "indices": [],
       "areaId": "area_2",
       "uniqueConstraints": [],
-      "width": 241
+      "width": 241,
+      "color": "#2ecc71"
     },
     {
       "id": "tbl_13",
@@ -838,7 +850,8 @@
       "indices": [],
       "areaId": "area_2",
       "uniqueConstraints": [],
-      "width": 250
+      "width": 250,
+      "color": "#2ecc71"
     },
     {
       "id": "tbl_14",
@@ -859,9 +872,9 @@
           "id": "fld_14_1"
         },
         {
-          "name": "HoTen",
-          "type": "NVARCHAR(150)",
-          "default": "",
+          "name": "LoaiDonVi",
+          "type": "NVARCHAR(30)",
+          "default": "'DAI_LY'",
           "check": "",
           "primary": false,
           "unique": false,
@@ -871,19 +884,19 @@
           "id": "fld_14_2"
         },
         {
-          "name": "SoDienThoai",
-          "type": "NVARCHAR(20)",
+          "name": "TenDoiTac",
+          "type": "NVARCHAR(200)",
           "default": "",
           "check": "",
           "primary": false,
           "unique": false,
-          "notNull": false,
+          "notNull": true,
           "increment": false,
           "comment": "",
           "id": "fld_14_3"
         },
         {
-          "name": "Email",
+          "name": "NguoiLienHe",
           "type": "NVARCHAR(150)",
           "default": "",
           "check": "",
@@ -895,6 +908,42 @@
           "id": "fld_14_4"
         },
         {
+          "name": "SoDienThoai",
+          "type": "NVARCHAR(20)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_14_5"
+        },
+        {
+          "name": "Email",
+          "type": "NVARCHAR(150)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_14_6"
+        },
+        {
+          "name": "DiaChi",
+          "type": "NVARCHAR(255)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "id": "fld_14_7"
+        },
+        {
           "name": "NgayTao",
           "type": "DATETIME2(0)",
           "default": "",
@@ -904,7 +953,7 @@
           "notNull": true,
           "increment": false,
           "comment": "",
-          "id": "fld_14_5"
+          "id": "fld_14_8"
         },
         {
           "name": "TrangThai",
@@ -916,14 +965,15 @@
           "notNull": true,
           "increment": false,
           "comment": "",
-          "id": "fld_14_6"
+          "id": "fld_14_9"
         }
       ],
       "comment": "",
       "indices": [],
       "areaId": "area_2",
       "uniqueConstraints": [],
-      "width": 250
+      "width": 250,
+      "color": "#2ecc71"
     },
     {
       "id": "tbl_15",
@@ -996,7 +1046,8 @@
       "indices": [],
       "areaId": "area_3",
       "uniqueConstraints": [],
-      "width": 251
+      "width": 251,
+      "color": "#9b59b6"
     },
     {
       "id": "tbl_16",
@@ -1117,7 +1168,8 @@
       "indices": [],
       "areaId": "area_3",
       "uniqueConstraints": [],
-      "width": 281
+      "width": 281,
+      "color": "#9b59b6"
     },
     {
       "id": "tbl_17",
@@ -1238,7 +1290,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 252
+      "width": 252,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_18",
@@ -1299,7 +1352,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 273
+      "width": 273,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_19",
@@ -1432,7 +1486,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 244
+      "width": 244,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_20",
@@ -1481,7 +1536,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 295
+      "width": 295,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_21",
@@ -1638,7 +1694,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 241
+      "width": 241,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_22",
@@ -1723,7 +1780,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 309
+      "width": 309,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_23",
@@ -1832,7 +1890,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 244
+      "width": 244,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_24",
@@ -1905,7 +1964,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 299
+      "width": 299,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_25",
@@ -2038,7 +2098,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 311
+      "width": 311,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_26",
@@ -2083,7 +2144,7 @@
           "id": "fld_26_3"
         },
         {
-          "name": "DonGiaBan",
+          "name": "DonGiaGoc",
           "type": "DECIMAL(18,2)",
           "default": "",
           "check": "",
@@ -2095,6 +2156,30 @@
           "id": "fld_26_4"
         },
         {
+          "name": "TyLeChietKhau",
+          "type": "DECIMAL(5,2)",
+          "default": "0",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_26_5"
+        },
+        {
+          "name": "DonGiaBan",
+          "type": "DECIMAL(18,2)",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "id": "fld_26_6"
+        },
+        {
           "name": "ThanhTien",
           "type": "DECIMAL(18,2)",
           "default": "",
@@ -2104,14 +2189,15 @@
           "notNull": false,
           "increment": false,
           "comment": "",
-          "id": "fld_26_5"
+          "id": "fld_26_7"
         }
       ],
       "comment": "",
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 273
+      "width": 273,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_27",
@@ -2242,7 +2328,8 @@
       ],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 266
+      "width": 266,
+      "color": "#e67e22"
     },
     {
       "id": "tbl_28",
@@ -2303,7 +2390,8 @@
       "indices": [],
       "areaId": "area_4",
       "uniqueConstraints": [],
-      "width": 250
+      "width": 250,
+      "color": "#e67e22"
     }
   ],
   "relationships": [
@@ -3174,7 +3262,8 @@
       "x": -44.11521550642641,
       "y": 30.46400584951415,
       "width": 374.1152155064264,
-      "height": 1519.5359941504857
+      "height": 1519.5359941504857,
+      "color": "#3498db"
     },
     {
       "id": "area_5",
@@ -3182,7 +3271,8 @@
       "x": -42.746964898099236,
       "y": 1560,
       "width": 372.74696489809924,
-      "height": 635.0694818228967
+      "height": 635.0694818228967,
+      "color": "#34495e"
     },
     {
       "id": "area_2",
@@ -3190,7 +3280,8 @@
       "x": 390,
       "y": 30,
       "width": 310,
-      "height": 1556
+      "height": 1556,
+      "color": "#2ecc71"
     },
     {
       "id": "area_3",
@@ -3198,7 +3289,8 @@
       "x": 390,
       "y": 1596,
       "width": 341.69467557880193,
-      "height": 740.0014866880128
+      "height": 740.0014866880128,
+      "color": "#9b59b6"
     },
     {
       "id": "area_4",
@@ -3206,7 +3298,8 @@
       "x": 770,
       "y": 30,
       "width": 1174.934472717382,
-      "height": 2901.152732744237
+      "height": 2901.152732744237,
+      "color": "#e67e22"
     }
   ],
   "views": [],

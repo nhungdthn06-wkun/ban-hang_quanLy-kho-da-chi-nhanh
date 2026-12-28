@@ -42,7 +42,7 @@ FROM sys.all_objects AS a CROSS JOIN sys.all_objects AS b;
 ALTER TABLE #Dem ALTER COLUMN So INT NOT NULL;
 ALTER TABLE #Dem ADD PRIMARY KEY (So);
 
--- 1. Sản phẩm (SP001..SP018 bán thường xuyên, SP019..SP020 chậm luân chuyển, SP_DEMO tồn cuối = 1) và Giá bán
+-- 1. Sản phẩm (SP001..SP018 bán thường xuyên, SP019..SP020 chậm luân chuyển, SP_DEMO tồn cuối = 15) và Giá bán
 INSERT INTO dbo.SanPham (MaSP, TenSP, MaDanhMuc, MaDVT) VALUES
     (N'SP001',   N'Điện thoại Galaxy A55 5G',                       @DmDT,  N'CAI'),
     (N'SP002',   N'Điện thoại iPhone 15 128GB',                     @DmDT,  N'CAI'),
@@ -79,14 +79,21 @@ INSERT INTO dbo.GiaBan (MaSP, GiaBan, NguoiCapNhat) VALUES
     (N'SP019',   420000.00, @Admin), (N'SP020',   540000.00, @Admin),
     (N'SP_DEMO', 32990000.00, @Admin);
 
--- 2. Khách hàng (100 khách tên tiếng Việt tự sinh + Khách lẻ từ file v3 = 101 khách)
-INSERT INTO dbo.KhachHang (HoTen, SoDienThoai, Email)
-SELECT CONCAT(
+-- 2. Đối tác mua sỉ B2B (100 đối tác tự sinh + 6 đối tác mặc định từ V3 = 106 đối tác)
+INSERT INTO dbo.KhachHang (LoaiDonVi, TenDoiTac, NguoiLienHe, SoDienThoai, Email, DiaChi)
+SELECT CHOOSE(((So - 1) % 6) + 1, N'CHUOI_BAN_LE', N'SIEU_THI', N'TTTM', N'DAI_LY', N'KHO_NHO', N'DOANH_NGHIEP'),
+       CONCAT(
+           CHOOSE(((So - 1) % 6) + 1, N'Chuỗi ', N'Siêu thị ', N'TTTM ', N'Đại lý ', N'Kho sỉ ', N'Công ty '),
+           CHOOSE(((So - 1) / 6) % 10 + 1, N'Minh Anh ', N'Hoàng Long ', N'Thịnh Vượng ', N'Phú Quý ', N'An Khang ', N'Thành Đạt ', N'Việt Tiến ', N'Hòa Phát ', N'Nam Á ', N'Đông Dương '),
+           N'CN ', RIGHT(N'000' + CAST(So AS NVARCHAR(3)), 3)
+       ),
+       CONCAT(
            CHOOSE(((So - 1) % 10) + 1, N'Nguyễn', N'Trần', N'Lê', N'Phạm', N'Hoàng', N'Vũ', N'Đặng', N'Bùi', N'Ngô', N'Đỗ'), N' ',
            CHOOSE(((So - 1) / 10) + 1, N'Văn An', N'Thị Bình', N'Minh Cường', N'Thu Dung', N'Quốc Đạt', N'Thanh Hà', N'Ngọc Huy', N'Anh Khoa', N'Hoàng Long', N'Phương Mai')
        ),
        CONCAT(N'0901', RIGHT(N'000000' + CAST(So AS NVARCHAR(6)), 6)),
-       CONCAT(N'kh', RIGHT(N'000' + CAST(So AS NVARCHAR(3)), 3), N'@example.com')
+       CONCAT(N'doitac', RIGHT(N'000' + CAST(So AS NVARCHAR(3)), 3), N'@b2b.vn'),
+       CONCAT(N'Số ', So, N' Khu Thương Mại / Phân Phối')
 FROM #Dem
 WHERE So <= 100;
 
@@ -110,7 +117,7 @@ DECLARE @TongKH      INT = (SELECT COUNT(*) FROM #KH);
 DECLARE @TongBanChay INT = (SELECT COUNT(*) FROM #SP_BanChay);
 DECLARE @TongCham    INT = (SELECT COUNT(*) FROM #SP_Cham);
 
--- 3. Phiếu nhập ban đầu (6 phiếu nhập hàng thường + 1 phiếu nhập đúng 1 cái SP_DEMO tại KHO01)
+-- 3. Phiếu nhập ban đầu (6 phiếu nhập hàng thường + 1 phiếu nhập đúng 15 cái SP_DEMO tại KHO01)
 INSERT INTO dbo.PhieuNhap (SoChungTu, MaKho, MaNCC, NguoiLap, NguoiDuyet, TrangThai, NgayLap, NgayDuyet) VALUES
     (N'PN001',   N'KHO01', N'NCC01', @NvKho1, @QlKho1, N'HOAN_TAT', DATEADD(DAY, -254, @HomNay), DATEADD(DAY, -253, @HomNay)),
     (N'PN002',   N'KHO02', N'NCC01', @NvKho1, @QlKho1, N'HOAN_TAT', DATEADD(DAY, -253, @HomNay), DATEADD(DAY, -252, @HomNay)),
@@ -129,7 +136,7 @@ WHERE pn.SoChungTu <> N'PN_DEMO'
   AND sp.MaSP <> N'SP_DEMO';
 
 INSERT INTO dbo.ChiTietPhieuNhap (MaPhieuNhap, MaSP, SoLuong, DonGiaNhap)
-SELECT pn.MaPhieuNhap, N'SP_DEMO', 1.000, CAST(32990000.00 * 0.70 AS DECIMAL(18,2))
+SELECT pn.MaPhieuNhap, N'SP_DEMO', 15.000, CAST(32990000.00 * 0.70 AS DECIMAL(18,2))
 FROM dbo.PhieuNhap AS pn
 WHERE pn.SoChungTu = N'PN_DEMO';
 
@@ -158,27 +165,27 @@ FROM #Dem AS d
 JOIN #KH AS kh ON kh.Stt = ((d.So - 1) % @TongKH) + 1;
 
 -- 5. Chi tiết hóa đơn (3 dòng/hóa đơn = 105.000 dòng; SP019..SP020 chỉ bán ở 5.000 hóa đơn đầu -> chậm luân chuyển > 200 ngày)
-INSERT INTO dbo.ChiTietHoaDon (MaHoaDon, MaSP, SoLuong, DonGiaBan)
-SELECT hd.MaHoaDon, sp.MaSP, CAST(((d.So - 1) % 3) + 1 AS DECIMAL(18,3)), sp.GiaBan
+INSERT INTO dbo.ChiTietHoaDon (MaHoaDon, MaSP, SoLuong, DonGiaGoc, TyLeChietKhau, DonGiaBan)
+SELECT hd.MaHoaDon, sp.MaSP, CAST(((d.So - 1) % 3) + 1 AS DECIMAL(18,3)), sp.GiaBan, 0, sp.GiaBan
 FROM #Dem AS d
 JOIN dbo.HoaDon AS hd ON hd.SoHoaDon = CONCAT(N'HD', RIGHT(N'000000' + CAST(d.So AS NVARCHAR(6)), 6))
 JOIN #SP_BanChay AS sp ON sp.Stt = ((d.So - 1) % @TongBanChay) + 1;
 
-INSERT INTO dbo.ChiTietHoaDon (MaHoaDon, MaSP, SoLuong, DonGiaBan)
-SELECT hd.MaHoaDon, sp.MaSP, CAST((d.So % 3) + 1 AS DECIMAL(18,3)), sp.GiaBan
+INSERT INTO dbo.ChiTietHoaDon (MaHoaDon, MaSP, SoLuong, DonGiaGoc, TyLeChietKhau, DonGiaBan)
+SELECT hd.MaHoaDon, sp.MaSP, CAST((d.So % 3) + 1 AS DECIMAL(18,3)), sp.GiaBan, 0, sp.GiaBan
 FROM #Dem AS d
 JOIN dbo.HoaDon AS hd ON hd.SoHoaDon = CONCAT(N'HD', RIGHT(N'000000' + CAST(d.So AS NVARCHAR(6)), 6))
 JOIN #SP_BanChay AS sp ON sp.Stt = (d.So % @TongBanChay) + 1;
 
-INSERT INTO dbo.ChiTietHoaDon (MaHoaDon, MaSP, SoLuong, DonGiaBan)
-SELECT hd.MaHoaDon, sp.MaSP, CAST(((d.So + 1) % 3) + 1 AS DECIMAL(18,3)), sp.GiaBan
+INSERT INTO dbo.ChiTietHoaDon (MaHoaDon, MaSP, SoLuong, DonGiaGoc, TyLeChietKhau, DonGiaBan)
+SELECT hd.MaHoaDon, sp.MaSP, CAST(((d.So + 1) % 3) + 1 AS DECIMAL(18,3)), sp.GiaBan, 0, sp.GiaBan
 FROM #Dem AS d
 JOIN dbo.HoaDon AS hd ON hd.SoHoaDon = CONCAT(N'HD', RIGHT(N'000000' + CAST(d.So AS NVARCHAR(6)), 6))
 JOIN #SP_Cham AS sp ON sp.Stt = ((d.So - 1) % @TongCham) + 1
 WHERE d.So <= 5000;
 
-INSERT INTO dbo.ChiTietHoaDon (MaHoaDon, MaSP, SoLuong, DonGiaBan)
-SELECT hd.MaHoaDon, sp.MaSP, CAST(((d.So + 1) % 3) + 1 AS DECIMAL(18,3)), sp.GiaBan
+INSERT INTO dbo.ChiTietHoaDon (MaHoaDon, MaSP, SoLuong, DonGiaGoc, TyLeChietKhau, DonGiaBan)
+SELECT hd.MaHoaDon, sp.MaSP, CAST(((d.So + 1) % 3) + 1 AS DECIMAL(18,3)), sp.GiaBan, 0, sp.GiaBan
 FROM #Dem AS d
 JOIN dbo.HoaDon AS hd ON hd.SoHoaDon = CONCAT(N'HD', RIGHT(N'000000' + CAST(d.So AS NVARCHAR(6)), 6))
 JOIN #SP_BanChay AS sp ON sp.Stt = ((d.So + 1) % @TongBanChay) + 1

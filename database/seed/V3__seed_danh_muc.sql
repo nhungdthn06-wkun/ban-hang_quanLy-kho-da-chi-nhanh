@@ -113,9 +113,14 @@ INSERT INTO dbo.NhaCungCap (MaNCC, TenNCC, SoDienThoai, DiaChi) VALUES
     (N'NCC02', N'Công ty Thương mại Miền Trung',    N'02363880002', N'Hải Châu, Đà Nẵng'),
     (N'NCC03', N'Công ty TNHH Điện tử Phương Nam',  N'02838880003', N'Quận 3, TP. Hồ Chí Minh');
 
--- 4. Khách hàng vãng lai mặc định & Tham số hệ thống
-INSERT INTO dbo.KhachHang (HoTen, SoDienThoai, Email) VALUES
-    (N'Khách lẻ', NULL, NULL);
+-- 4. Đối tác mua sỉ B2B mặc định & Tham số hệ thống
+INSERT INTO dbo.KhachHang (LoaiDonVi, TenDoiTac, NguoiLienHe, SoDienThoai, Email, DiaChi) VALUES
+    (N'CHUOI_BAN_LE', N'Chuỗi CellphoneS Cầu Giấy',       N'Nguyễn Minh Anh', N'02471090001', N'muahang@cellphones.vn',   N'125 Cầu Giấy, Hà Nội'),
+    (N'SIEU_THI',     N'Hệ thống Siêu thị WinMart HN',    N'Trần Bảo Ngọc',   N'02471090002', N'b2b@winmart.vn',          N'222 Trần Duy Hưng, Hà Nội'),
+    (N'TTTM',         N'TTTM AEON Mall Long Biên',        N'Lê Quốc Huy',     N'02471090003', N'supply@aeonmall.vn',      N'27 Cổ Linh, Long Biên, Hà Nội'),
+    (N'DAI_LY',       N'Đại lý Điện máy Hoàng Long',      N'Phạm Gia Hân',    N'02363890004', N'hoanglong@daily.vn',      N'88 Nguyễn Văn Linh, Đà Nẵng'),
+    (N'KHO_NHO',      N'Kho sỉ vệ tinh Gia dụng Việt',    N'Đoàn Minh Khoa',  N'02838990005', N'khosi@giadungviet.vn',    N'14 Cộng Hòa, Tân Bình, TP.HCM'),
+    (N'DOANH_NGHIEP', N'Công ty Thương mại Phương Đông',  N'Vũ Hoàng Nam',    N'02438990006', N'procurement@phuongdong.vn', N'18 Láng Hạ, Hà Nội');
 
 INSERT INTO dbo.ThamSoHeThong (TenThamSo, GiaTri, MoTa) VALUES
     (N'SO_NGAY_DOI_TRA',        N'7',   N'Số ngày tối đa được hủy hoặc đổi trả hóa đơn'),
@@ -125,7 +130,14 @@ INSERT INTO dbo.ThamSoHeThong (TenThamSo, GiaTri, MoTa) VALUES
     (N'TIEN_TO_PHIEU_XUAT',     N'PX',  N'Tiền tố số chứng từ phiếu xuất'),
     (N'TIEN_TO_PHIEU_DC',       N'DC',  N'Tiền tố số chứng từ phiếu điều chuyển'),
     (N'TIEN_TO_PHIEU_KK',       N'KK',  N'Tiền tố số chứng từ phiếu kiểm kê'),
-    (N'TIEN_TO_HOA_DON',        N'HD',  N'Tiền tố số hóa đơn');
+    (N'TIEN_TO_HOA_DON',        N'HD',  N'Tiền tố số hóa đơn'),
+    (N'SL_TOI_THIEU_DON_SI',    N'10',  N'Tổng số lượng tối thiểu của một đơn xuất bán sỉ'),
+    (N'BAC_CK_1_SL',            N'20',  N'Bậc 1: Số lượng dòng tối thiểu để hưởng chiết khấu sỉ bậc 1'),
+    (N'BAC_CK_1_PT',            N'5',   N'Bậc 1: Phần trăm chiết khấu (%) khi đạt số lượng bậc 1'),
+    (N'BAC_CK_2_SL',            N'50',  N'Bậc 2: Số lượng dòng tối thiểu để hưởng chiết khấu sỉ bậc 2'),
+    (N'BAC_CK_2_PT',            N'10',  N'Bậc 2: Phần trăm chiết khấu (%) khi đạt số lượng bậc 2'),
+    (N'BAC_CK_3_SL',            N'100', N'Bậc 3: Số lượng dòng tối thiểu để hưởng chiết khấu sỉ bậc 3'),
+    (N'BAC_CK_3_PT',            N'15',  N'Bậc 3: Phần trăm chiết khấu (%) khi đạt số lượng bậc 3');
 
 COMMIT TRANSACTION;
 
