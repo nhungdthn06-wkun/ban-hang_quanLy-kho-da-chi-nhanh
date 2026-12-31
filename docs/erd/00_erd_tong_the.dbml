@@ -95,9 +95,12 @@ Table NhaCungCap [headercolor: #2ecc71] {
 
 Table KhachHang [headercolor: #2ecc71] {
 	MaKH int [ pk, increment, not null ]
-	HoTen "nvarchar(150)" [ not null ]
+	LoaiDonVi "nvarchar(30)" [ not null, default: 'DAI_LY' ]
+	TenDoiTac "nvarchar(200)" [ not null ]
+	NguoiLienHe "nvarchar(150)"
 	SoDienThoai "nvarchar(20)"
 	Email "nvarchar(150)"
+	DiaChi "nvarchar(255)"
 	NgayTao "datetime2(0)" [ not null ]
 	TrangThai bit [ not null, default: 1 ]
 }
@@ -220,6 +223,8 @@ Table ChiTietHoaDon [headercolor: #e67e22] {
 	MaHoaDon int [ pk, not null ]
 	MaSP "nvarchar(30)" [ pk, not null ]
 	SoLuong "decimal(18,3)" [ not null ]
+	DonGiaGoc "decimal(18,2)" [ not null ]
+	TyLeChietKhau "decimal(5,2)" [ not null, default: 0 ]
 	DonGiaBan "decimal(18,2)" [ not null ]
 	ThanhTien "decimal(18,2)"
 }

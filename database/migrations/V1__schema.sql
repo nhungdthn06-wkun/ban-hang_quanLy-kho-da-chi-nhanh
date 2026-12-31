@@ -1,4 +1,4 @@
-﻿SET NOCOUNT ON;
+SET NOCOUNT ON;
 GO
 
 -- 1. tổ chức và nhân sự
@@ -122,12 +122,23 @@ GO
 
 CREATE TABLE dbo.KhachHang (
     MaKH        INT           IDENTITY(1,1) NOT NULL,
-    HoTen       NVARCHAR(150) NOT NULL,
-    SoDienThoai NVARCHAR(20)  NULL,               
+    LoaiDonVi   NVARCHAR(30)  NOT NULL CONSTRAINT DF_KhachHang_LoaiDonVi DEFAULT (N'DAI_LY'),
+    TenDoiTac   NVARCHAR(200) NOT NULL, -- VD: CellphoneS Cầu Giấy, Điện Máy Xanh, Siêu thị WinMart...
+    NguoiLienHe NVARCHAR(150) NULL,     -- Người đại diện nhập hàng của đối tác
+    SoDienThoai NVARCHAR(20)  NULL,
     Email       NVARCHAR(150) NULL,
+    DiaChi      NVARCHAR(255) NULL,
     NgayTao     DATETIME2(0)  NOT NULL CONSTRAINT DF_KhachHang_Ngay DEFAULT (SYSDATETIME()),
     TrangThai   BIT           NOT NULL CONSTRAINT DF_KhachHang_TrangThai DEFAULT (1),
-    CONSTRAINT PK_KhachHang PRIMARY KEY (MaKH)
+    CONSTRAINT PK_KhachHang PRIMARY KEY (MaKH),
+    CONSTRAINT CK_KhachHang_LoaiDonVi CHECK (LoaiDonVi IN (
+        N'CHUOI_BAN_LE',  -- Chuỗi cửa hàng: CellphoneS, Điện Máy Xanh, FPT Shop...
+        N'SIEU_THI',      -- Siêu thị: WinMart, Co.opmart, GO!...
+        N'TTTM',          -- Trung tâm thương mại: AEON Mall, Lotte...
+        N'DAI_LY',        -- Đại lý cấp 1/2, cửa hàng địa phương
+        N'KHO_NHO',       -- Kho sỉ nhỏ / kho vệ tinh
+        N'DOANH_NGHIEP'   -- Công ty / dự án mua lô thiết bị
+    ))
 );
 GO
 
@@ -368,15 +379,19 @@ CREATE TABLE dbo.HoaDon (
 );
 GO
 
-CREATE TABLE dbo.ChiTietHoaDon (                 
-    MaHoaDon   INT           NOT NULL,
-    MaSP       NVARCHAR(30)  NOT NULL,
-    SoLuong    DECIMAL(18,3) NOT NULL,
-    DonGiaBan  DECIMAL(18,2) NOT NULL,            
-    ThanhTien  AS (SoLuong * DonGiaBan) PERSISTED,   
+CREATE TABLE dbo.ChiTietHoaDon (
+    MaHoaDon      INT           NOT NULL,
+    MaSP          NVARCHAR(30)  NOT NULL,
+    SoLuong       DECIMAL(18,3) NOT NULL,
+    DonGiaGoc     DECIMAL(18,2) NOT NULL,
+    TyLeChietKhau DECIMAL(5,2)  NOT NULL CONSTRAINT DF_CTHD_CK DEFAULT (0),
+    DonGiaBan     DECIMAL(18,2) NOT NULL, -- Đơn giá thực bán sau chiết khấu bậc
+    ThanhTien     AS (CAST(ROUND(SoLuong * DonGiaBan, 2) AS DECIMAL(18,2))) PERSISTED,
     CONSTRAINT PK_ChiTietHoaDon PRIMARY KEY (MaHoaDon, MaSP),
-    CONSTRAINT CK_CTHD_SoLuong CHECK (SoLuong > 0),                                    
-    CONSTRAINT CK_CTHD_DonGia CHECK (DonGiaBan > 0),                                   
+    CONSTRAINT CK_CTHD_SoLuong CHECK (SoLuong > 0),
+    CONSTRAINT CK_CTHD_DonGiaGoc CHECK (DonGiaGoc > 0),
+    CONSTRAINT CK_CTHD_ChietKhau CHECK (TyLeChietKhau >= 0 AND TyLeChietKhau < 100),
+    CONSTRAINT CK_CTHD_DonGia CHECK (DonGiaBan > 0),
     CONSTRAINT FK_CTHD_HoaDon FOREIGN KEY (MaHoaDon) REFERENCES dbo.HoaDon (MaHoaDon),
     CONSTRAINT FK_CTHD_SanPham FOREIGN KEY (MaSP) REFERENCES dbo.SanPham (MaSP)
 );

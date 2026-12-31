@@ -17,7 +17,7 @@ IF INDEXPROPERTY(OBJECT_ID(N'dbo.HoaDon'), N'IX_HoaDon_NgayThanhToan', N'IndexID
 IF INDEXPROPERTY(OBJECT_ID(N'dbo.ChiTietHoaDon'), N'IX_ChiTietHoaDon_MaSP', N'IndexID') IS NULL
     CREATE NONCLUSTERED INDEX IX_ChiTietHoaDon_MaSP
         ON dbo.ChiTietHoaDon (MaSP)
-        INCLUDE (SoLuong, DonGiaBan);
+        INCLUDE (SoLuong, DonGiaGoc, TyLeChietKhau, DonGiaBan);
 
 -- 4.Q3, UC14: Lịch sử biến động theo sản phẩm, kho, thời gian (hỗ trợ các view kiểm tra nhất quán & hàng chậm luân chuyển).
 IF INDEXPROPERTY(OBJECT_ID(N'dbo.GiaoDichTonKho'), N'IX_GiaoDichTonKho_SP_Kho_Ngay', N'IndexID') IS NULL
